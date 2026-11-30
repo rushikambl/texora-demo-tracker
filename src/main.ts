@@ -53,9 +53,10 @@ const renderAll = (): void => {
   refreshDetail();
 };
 
-const setStatus = (kind: 'live' | 'error', label: string): void => {
+const setStatus = (kind: 'live' | 'error', label: string, hint = ''): void => {
   el('fb-dot').className = `fb-dot ${kind}`;
   el('fb-label').textContent = label;
+  el('fb-label').parentElement?.setAttribute('title', hint);
 };
 
 /** Hide what a role may not see, even though the screen never offers it: values and phone numbers. */
@@ -102,7 +103,7 @@ const start = (u: AppUser): void => {
   watchLeads(u, (leads) => {
     state.leads = leads.map((l) => forRole(u, l));
     state.leadsLoaded = true;
-    setStatus('live', `Live · ${leads.length}`);
+    setStatus('live', 'Live', `Connected. ${leads.length} lead${leads.length === 1 ? '' : 's'} loaded`);
     renderAll();
     void seedMasters();
     void syncAssignments();
