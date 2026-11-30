@@ -35,12 +35,19 @@ body.booting>:not(.auth):not(.toast):not(script),body.signed-out>:not(.auth):not
 .acct-head{display:flex;align-items:center;gap:16px;padding:8px 0 16px}
 .mob-team{display:none}
 @media (max-width:1023px){.mob-team{display:block}}
+.acct-menu{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;margin-bottom:16px}
+.menu-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 16px;background:var(--card);border:none;color:var(--ink);font-size:15px;cursor:pointer;text-align:left}
+.menu-row+.menu-row{border-top:1px solid var(--line)}
+.menu-row svg{color:var(--muted)}
+.menu-row:hover{background:var(--card2)}
+.menu-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .sb-me{display:none}
 
 /* ---------- Team ---------- */
-.team-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:16px}
-.team-head .sec-label{padding-right:0}
-.team-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 16px 12px;max-width:64ch}
+.team-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 8px}
+.team-count{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:500}
+.team-count small{font-size:12px;font-weight:400;color:var(--muted)}
+.team-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 16px 12px}
 .team-row.static{cursor:default}
 .team-row.off .lead-name{color:var(--muted)}
 .team-row .lead-right{gap:4px}
@@ -55,6 +62,6 @@ body.booting>:not(.auth):not(.toast):not(script),body.signed-out>:not(.auth):not
   .sb-me-t{display:flex;flex-direction:column;min-width:0}
   .sb-me-t b{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sb-me-t small{font-size:12px;color:var(--muted)}
-  .team-head{padding-right:0}
+  .team-head{padding:24px 0 8px}
   .team-note{margin-left:0}
 }
