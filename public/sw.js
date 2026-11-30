@@ -37,7 +37,17 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
+        caches.open(CACHE).then(async (c) => {
+          await c.put(req, copy);
+          // Each deploy brings a new hashed bundle; drop the copies of older ones so phones don't fill up.
+          const ext = url.pathname.split('.').pop();
+          if (!url.pathname.includes('/assets/')) return;
+          const old = (await c.keys()).filter((k) => {
+            const p = new URL(k.url).pathname;
+            return p.includes('/assets/') && p.endsWith(`.${ext}`) && p !== url.pathname;
+          });
+          await Promise.all(old.map((k) => c.delete(k)));
+        });
       }
       return res;
     })),
