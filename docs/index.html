@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <script type="module" crossorigin src="./assets/index-C_4qjwgc.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CH0HglGe.css">
+  <script type="module" crossorigin src="./assets/index-VQxo_7gK.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D8fsS17h.css">
 </head>
 <body class="booting">
 <div class="auth" id="auth" role="main" aria-labelledby="auth-title">
@@ -486,6 +486,36 @@
     <div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" autocomplete="new-password" aria-describedby="ac-err"><div class="err" id="ac-err"></div></div>
     <button class="btn-ghost" data-action="changePass">Change password</button>
     <button class="btn-danger" data-action="signOut">Sign out</button>
+  </div>
+</div>
+
+<!-- TEXORA DEMO ACCOUNT -->
+<div class="overlay" id="txOv">
+  <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="tx-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="tx-title">Texora demo account</div>
+    <form id="tx-form" novalidate data-submit="txCreate">
+      <p class="sheet-sub" id="tx-sub"></p>
+      <div class="field"><label for="tx-firm">Firm name</label><input id="tx-firm" type="text" maxlength="200" autocomplete="off" required></div>
+      <div class="field"><label for="tx-contact">Contact person</label><input id="tx-contact" type="text" maxlength="150" autocomplete="off"></div>
+      <div class="set-2">
+        <div class="field"><label for="tx-phone">WhatsApp number</label><input id="tx-phone" type="tel" inputmode="tel" maxlength="15" autocomplete="off"></div>
+        <div class="field"><label for="tx-city">City</label><input id="tx-city" type="text" maxlength="100" autocomplete="off"></div>
+      </div>
+      <div class="err tx-err" id="tx-err" role="alert"></div>
+      <div class="row2"><button type="button" class="btn-ghost" data-action="close" data-arg="txOv">Cancel</button><button type="submit" class="btn-primary" id="tx-go">Create account</button></div>
+    </form>
+    <div id="tx-done">
+      <p class="tx-ok">Account ready. Send the login now: the password is shown only here and is not saved anywhere.</p>
+      <dl class="tx-cred">
+        <div><dt>Web</dt><dd>texora-cloud.web.app</dd></div>
+        <div><dt>Firm code</dt><dd id="tx-r-code"></dd></div>
+        <div><dt>Username</dt><dd id="tx-r-user"></dd></div>
+        <div><dt>Password</dt><dd id="tx-r-pass" class="tx-pass"></dd></div>
+      </dl>
+      <a class="btn-primary tx-wa" id="tx-wa" href="#" target="_blank" rel="noopener" data-action="txSent">Send on WhatsApp</a>
+      <div class="row2"><button type="button" class="btn-ghost" data-action="txCopy">Copy login</button><button type="button" class="btn-ghost" data-action="close" data-arg="txOv">Done</button></div>
+    </div>
   </div>
 </div>
 
