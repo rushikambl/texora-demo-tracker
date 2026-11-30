@@ -72,7 +72,6 @@ export const ticketReply = (t: Ticket, from: string): string => [
   '',
   `This is about your Texora support ticket #${t.id}: "${t.subject}".`,
   '',
-  '',
   'Regards,',
   from,
   'Texora Technologies',

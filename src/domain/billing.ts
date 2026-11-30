@@ -24,7 +24,7 @@ export interface Payment {
   byName?: string;
 }
 
-export const GST_RATE = 0.18;
+const GST_RATE = 0.18;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const gstOn = (amount: number, withGst: boolean): number => (withGst ? round2(amount * GST_RATE) : 0);

@@ -14,7 +14,7 @@ export const LEVEL_LABEL: Record<Level, string> = { 0: 'None', 1: 'View', 2: 'Ed
 /** Every module is a page; Support tickets and Renewals & billing are their own pages too. */
 export type ModuleKey = Tab;
 
-export interface ModuleInfo {
+interface ModuleInfo {
   key: ModuleKey;
   label: string;
   desc: string;
@@ -90,8 +90,6 @@ export const level = (u: Pick<AppUser, 'role' | 'mods'>, m: ModuleKey): Level =>
   const mods = u.mods || defaultMods(u.role);
   return Math.min(Number(mods[m] ?? 0), ceiling(u.role, m)) as Level;
 };
-
-export const hasModule = (u: Pick<AppUser, 'role' | 'mods'>, m: ModuleKey, at: Level = 1): boolean => level(u, m) >= at;
 
 /** Navigation tabs this person can open, in the order the app shows them. */
 export const tabsOf = (u: Pick<AppUser, 'role' | 'mods'>): Tab[] => {
