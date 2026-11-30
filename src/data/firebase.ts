@@ -8,13 +8,14 @@ import {
   persistentMultipleTabManager, query, setDoc, updateDoc, where, writeBatch, type FirestoreError, type Query, type WriteBatch,
 } from 'firebase/firestore';
 import { firebaseConfig } from '../config';
+import { cleanMods, roleFields, type Mods } from '../domain/access';
 import { masterId } from '../domain/masters';
 import { inlinePrivate, readsContacts, readsDeals, splitWrite, type Side } from '../domain/privacy';
 import { loginEmail, writableFields } from '../domain/roles';
 import { normalizeSettings, type Settings } from '../domain/settings';
 import { session } from '../session';
 import { findLead } from '../state';
-import type { Activity, AppUser, Lead, LeadData, Master, Role } from '../types';
+import type { Activity, AppUser, CustomRole, Lead, LeadData, Master, Role } from '../types';
 
 const app = initializeApp(firebaseConfig);
 // Login ID and password only. getAuth() would also load Google's sign-in popup scripts and a hidden frame on
@@ -29,6 +30,7 @@ const CONTACTS = 'contacts';
 const DEALS = 'deals';
 const MASTERS = 'masters';
 const USERS = 'users';
+const ROLES_COL = 'roles';
 const OWNER_DOC = doc(db, 'meta', 'owner');
 const SETTINGS_DOC = doc(db, 'meta', 'settings');
 
@@ -76,7 +78,7 @@ export const setUpOwner = async (name: string, loginId: string, password: string
  * so the account is made on a throwaway second app instance.
  */
 export const createTeammate = async (
-  data: { name: string; loginId: string; role: Role; refName?: string | null }, password: string,
+  data: { name: string; loginId: string; role: Role; refName?: string | null; roleId?: string | null; mods?: Mods | null }, password: string,
 ): Promise<string> => {
   const temp = initializeApp(firebaseConfig, `create-${Date.now()}`);
   try {
@@ -85,6 +87,7 @@ export const createTeammate = async (
     await setDoc(doc(db, USERS, uid), {
       name: data.name, loginId: data.loginId.trim().toLowerCase(), role: data.role, active: true,
       refName: data.role === 'partner' ? data.refName || null : null,
+      roleId: data.roleId || null, mods: data.roleId ? data.mods || null : null,
       createdAt: Date.now(), createdBy: session.user?.uid || null,
     });
     return uid;
@@ -97,6 +100,31 @@ export const createTeammate = async (
 export const updateTeammate = async (uid: string, data: Partial<Omit<AppUser, 'uid'>>): Promise<void> => {
   await updateDoc(doc(db, USERS, uid), data);
 };
+
+/* ---------- Custom roles ---------- */
+
+export const watchRoles = (onData: (r: CustomRole[]) => void, onError: ErrorFn): void => {
+  onSnapshot(collection(db, ROLES_COL), (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as Omit<CustomRole, 'id'>), id: d.id }))), onError);
+};
+
+/**
+ * Create or change a custom role. Everyone who has it gets the new base and levels in the same write,
+ * so nobody is ever left between the old role and the new one.
+ */
+export const saveRole = async (r: { id?: string; name: string; base: Role; mods: Mods }, holders: AppUser[]): Promise<string> => {
+  const ref = r.id ? doc(db, ROLES_COL, r.id) : doc(collection(db, ROLES_COL));
+  const mods = cleanMods(r.base, r.mods);
+  const now = Date.now();
+  const batch = writeBatch(db);
+  batch.set(ref, r.id ? { name: r.name.trim(), base: r.base, mods, updatedAt: now } : { name: r.name.trim(), base: r.base, mods, createdAt: now }, { merge: true });
+  const saved: CustomRole = { id: ref.id, name: r.name.trim(), base: r.base, mods };
+  holders.forEach((u) => batch.update(doc(db, USERS, u.uid), { role: r.base, ...roleFields(saved) }));
+  await batch.commit();
+  return ref.id;
+};
+
+/** Only a role nobody has can be deleted; the screen moves people off it first. */
+export const deleteRole = async (id: string): Promise<void> => { await deleteDoc(doc(db, ROLES_COL, id)); };
 
 /* ---------- Live data ---------- */
 
