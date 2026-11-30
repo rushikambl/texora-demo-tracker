@@ -170,13 +170,42 @@ const loadProfile = async (uid: string): Promise<AppUser | null> => {
   return null;
 };
 
+/**
+ * The last profile this phone signed in with. Opening the app starts from it straight away instead of waiting
+ * on the network; the real profile is checked right after. It only shapes the screens: the database rules
+ * decide what anyone can actually read or change.
+ */
+const PROFILE_KEY = 'tdt-profile';
+const cachedProfile = (uid: string): AppUser | null => {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null') as AppUser | null;
+    return p && p.uid === uid && p.active ? p : null;
+  } catch { return null; }
+};
+const rememberProfile = (p: AppUser | null): void => {
+  try {
+    if (p) localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); else localStorage.removeItem(PROFILE_KEY);
+  } catch { /* private mode: the app just opens the slower way */ }
+};
+
 let pendingMessage = '';
 watchAuth(async (fbUser) => {
   if (session.user) { window.location.reload(); return; } // signed out or switched account: start clean
   if (!fbUser) {
+    rememberProfile(null);
     const hasOwner = await ownerExists().catch(() => true);
     showAuth(hasOwner ? 'signin' : 'setup', pendingMessage);
     pendingMessage = '';
+    return;
+  }
+  const cached = cachedProfile(fbUser.uid);
+  if (cached) {
+    start(cached);
+    loadUser(fbUser.uid).then(async (p) => {
+      if (!p || !p.active) { rememberProfile(null); await signOutNow(); return; }
+      rememberProfile(p);
+      if (p.role !== cached.role) window.location.reload();
+    }).catch(() => undefined); // offline: carry on with the saved profile
     return;
   }
   showAuthWait('Opening your workspace…');
@@ -186,6 +215,7 @@ watchAuth(async (fbUser) => {
     await signOutNow();
     return;
   }
+  rememberProfile(profile);
   start(profile);
 });
 
