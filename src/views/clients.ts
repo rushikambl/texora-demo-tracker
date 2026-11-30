@@ -1,12 +1,13 @@
-import { changeFirm, listFirms } from '../data/texora';
+import { updateLead } from '../data/firebase';
+import { changeFirm, deleteFirm, listFirms } from '../data/texora';
 import { level } from '../domain/access';
-import { byUrgency, filterCounts, FIRM_FILTERS, firmOps, inFilter, leadsByFirm, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
-import { maintenanceDays } from '../domain/leads';
-import { session } from '../session';
+import { byUrgency, deleteWord, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
+import { activity, maintenanceDays } from '../domain/leads';
+import { me, session } from '../session';
 import { state } from '../state';
 import { on } from '../ui/actions';
 import { empty, leadRow } from '../ui/components';
-import { openSheet } from '../ui/sheets';
+import { closeSheet, openSheet } from '../ui/sheets';
 import { go, type Tab } from './nav';
 import { addCareAlert, careAlert, refreshCare } from './today';
 import { fail, toast } from '../ui/toast';
@@ -50,9 +51,13 @@ const renderFirms = (): void => {
     `<button type="button" class="chip${view.filter === key ? ' active' : ''}" data-action="clFilter" data-arg="${key}" aria-pressed="${view.filter === key}">${label}<span class="n">${counts[key]}</span></button>`).join(''));
   const q = val('cl-q');
   const rows = all.filter((f) => inFilter(f, view.filter) && matchesFirm(f, q)).sort(byUrgency);
-  el('c-firms').textContent = String(rows.length);
-  html('l-firms', rows.length ? rows.map(firmRow).join('')
-    : empty(q ? 'No firm matches' : 'Nothing here', q ? 'Try another name, code or city.' : 'No firms in this group right now.'));
+  const liveRows = rows.filter(isLiveClient);
+  const other = rows.filter((f) => !isLiveClient(f));
+  const none = (what: string) => empty(q ? 'No firm matches' : `No ${what}`, q ? 'Try another name, code or city.' : '');
+  el('c-live').textContent = String(liveRows.length);
+  el('c-other').textContent = String(other.length);
+  html('l-live', liveRows.length ? liveRows.map(firmRow).join('') : none('live clients here'));
+  html('l-firms', other.length ? other.map(firmRow).join('') : none('demos or locked firms here'));
 };
 
 const loadFirms = async (fresh = false): Promise<void> => {
@@ -109,7 +114,8 @@ function renderFirm(code: string): void {
   const f = findFirm(code);
   if (!f) return;
   const lead = leadsByFirm(state.leads).get(f.firm_code);
-  const ops = firmOps(clientsLevel(), f);
+  const ops = firmOps(clientsLevel(), f, me().role === 'owner');
+  const live = isLiveClient(f);
   const c = esc(f.firm_code);
   const phone = (f.phone || '').trim();
   html('fm-body', `
@@ -137,7 +143,14 @@ function renderFirm(code: string): void {
   </div>
   <div class="box" id="box-fmop"><div class="box-t" id="fm-ask"></div>
     <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmop">Cancel</button><button type="button" class="btn-primary" id="fm-go" data-action="firmDo" data-arg="${c}">Confirm</button></div></div>` : ''}
-  ${sections.map((s) => s(f)).join('')}`);
+  ${sections.map((s) => s(f)).join('')}
+  ${ops.includes('delete') ? `<div class="box" id="box-fmdel">
+    <div class="box-t">${live
+      ? `Delete live client ${esc(f.firm_name)}? They are paying and using Texora. Their login stops working at once and all their data is removed from the server. A backup is kept on the server for recovery.`
+      : `Delete ${esc(f.firm_name)}? Their login stops working and their data is removed from the server. A backup is kept on the server for recovery.`}</div>
+    ${live ? `<div class="field"><label for="fm-del-word">Type <b>${esc(deleteWord(f))}</b> to confirm</label><input id="fm-del-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" data-input="firmDelWord" data-arg="${c}"></div>` : ''}
+    <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmdel">Keep firm</button><button type="button" class="btn-primary btn-red" id="fm-del-go" data-action="firmDelete" data-arg="${c}"${live ? ' disabled' : ''}>Delete permanently</button></div></div>
+  <button type="button" class="btn-ghost btn-quiet fm-del" data-action="showBox" data-arg="fmdel">Delete ${live ? 'live client' : 'firm'}</button>` : ''}`);
   afterRender.forEach((fn) => fn(f));
 }
 
@@ -180,6 +193,31 @@ on({
     el('fm-go').textContent = OP_COPY[op].label;
     show('box-fmop', true);
     el('box-fmop').scrollIntoView({ block: 'nearest' });
+  },
+  firmDelWord: (b) => {
+    const f = findFirm(b.dataset.arg || '');
+    (el('fm-del-go') as HTMLButtonElement).disabled = !f || val('fm-del-word').trim().toUpperCase() !== deleteWord(f);
+  },
+  firmDelete: async (b) => {
+    const f = findFirm(b.dataset.arg || '');
+    if (!f) return;
+    const typed = isLiveClient(f) ? val('fm-del-word').trim().toUpperCase() : deleteWord(f);
+    if (typed !== deleteWord(f)) return;
+    b.setAttribute('aria-busy', 'true');
+    try {
+      const backup = await deleteFirm(f.firm_code, typed);
+      view.firms = view.firms.filter((x) => x.firm_code !== f.firm_code);
+      view.openCode = '';
+      closeSheet('firmOv');
+      renderFirms();
+      refreshCare();
+      toast(`${f.firm_name} deleted. Backup: ${backup}`);
+      const lead = leadsByFirm(state.leads).get(f.firm_code);
+      if (lead) await updateLead(lead.id, { texoraFirm: null }, activity('note', `Texora firm ${f.firm_code} (${f.firm_name}) deleted`)).catch(() => undefined);
+    } catch (e) {
+      b.removeAttribute('aria-busy');
+      fail(e instanceof Error ? e.message : 'Could not delete the firm')(e);
+    }
   },
   firmDo: (b) => {
     const op = (b.dataset.op || '') as keyof typeof OP_COPY;
