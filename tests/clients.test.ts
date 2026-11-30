@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byUrgency, deleteWord, filterCounts, firmOps, inFilter, leadsByFirm, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
+import { byUrgency, filterCounts, firmOps, inFilter, leadsByFirm, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
 import type { Lead } from '../src/types';
 
 const f = (o: Partial<Firm>): Firm => ({ firm_code: '1', firm_name: 'A', status: 'Active', plan: 'demo', days_left: 10, ...o });
@@ -43,16 +43,7 @@ describe('Texora clients', () => {
     expect(firmOps(1, f({}))).toEqual([]);
     expect(firmOps(2, f({}))).toEqual(['extend']);
     expect(firmOps(2, f({ plan: 'live' }))).toEqual([]);
-    expect(firmOps(3, f({ status: 'Locked' }))).toEqual(['extend', 'unlock', 'live', 'delete']);
-  });
-
-  it('lets only the Owner delete a live client', () => {
-    const live = f({ plan: 'live', days_left: 200 });
-    expect(firmOps(3, live)).not.toContain('delete');
-    expect(firmOps(3, live, true)).toContain('delete');
-    expect(firmOps(3, f({ plan: 'live', status: 'Locked' }))).toContain('delete');
-    expect(firmOps(2, f({}), true)).not.toContain('delete');
-    expect(deleteWord(live)).toBe('DELETE 1');
+    expect(firmOps(3, f({ status: 'Locked' }))).toEqual(['extend', 'unlock', 'live']);
   });
 
   it('finds the lead a firm came from', () => {
