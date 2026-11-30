@@ -1,11 +1,11 @@
 import { deletePayment, savePayment, watchPayments } from '../data/firebase';
-import { changeFirm, listFirms } from '../data/texora';
+import { changeFirm, listFirms, onFirmChange } from '../data/texora';
 import { level } from '../domain/access';
 import {
   finYear, gstOn, gstSplit, inRange, inWords, KIND_LABEL, MODE_LABEL, nextInvoiceNo, receiptMessage, renewalReminder, renewalsDue, sumTotal, totalOf,
   type PayKind, type PayMode, type Payment,
 } from '../domain/billing';
-import type { Firm } from '../domain/clients';
+import { licenceDates, licenceError, licenceSpan, type Firm } from '../domain/clients';
 import { csvCell } from '../domain/csv';
 import { letterheadLines } from '../domain/settings';
 import { downloadCsv } from '../utils/download';
@@ -116,6 +116,12 @@ export const startBilling = async (): Promise<void> => {
   await loadFirms();
 };
 
+onFirmChange((f) => {
+  view.firms = view.firms.map((x) => (x.firm_code === f.firm_code ? f : x));
+  renderBilling();
+  refreshCare();
+});
+
 /* ---------- Payment sheet ---------- */
 
 let editing: Payment | null = null;
@@ -126,11 +132,30 @@ const calc = (): void => {
   el('py-total').textContent = amt ? `Total ${rupees(amt + gst)}${gst ? ` (GST ${rupees(gst)})` : ''}` : '';
 };
 
+/** Licence dates for the chosen firm: a renewal carries on from the current end date, a new licence starts on the payment date. */
+const fillLicence = (): void => {
+  const f = view.firms.find((x) => x.firm_code === select('py-firm').value);
+  const d = licenceDates(f, val('py-date') || today(), select('py-kind').value === 'renewal');
+  setVal('py-ls', d.start);
+  setVal('py-le', d.end);
+  licLine();
+};
+
+const licLine = (): void => {
+  const on = input('py-renew').checked && el('py-renew-wrap').style.display !== 'none';
+  show('py-lic', on);
+  if (!on) return;
+  const err = licenceError(val('py-ls'), val('py-le'), today());
+  el('py-lic-help').textContent = err || `${licenceSpan(val('py-ls'), val('py-le'))}, ending ${fmtY(val('py-le'))}`;
+  el('py-lic-help').classList.toggle('bad', !!err);
+};
+
 const kindChanged = (): void => {
   const k = select('py-kind').value as PayKind;
   const canRenew = !!session.user && level(session.user, 'clients') >= 3 && !editing;
   show('py-renew-wrap', canRenew && (k === 'licence' || k === 'renewal'), 'flex');
   input('py-renew').checked = canRenew && (k === 'licence' || k === 'renewal');
+  fillLicence();
 };
 
 const openPayment = (id?: string, firmCode?: string, kind?: PayKind): void => {
@@ -185,17 +210,17 @@ const savePaymentNow = async (): Promise<void> => {
     note: val('py-note'),
     invoiceNo: editing?.invoiceNo || nextInvoiceNo(view.payments, date),
   };
-  const renew = !editing && input('py-renew').checked;
+  const renew = !editing && input('py-renew').checked && el('py-renew-wrap').style.display !== 'none';
+  const lic = { start: val('py-ls'), end: val('py-le') };
+  if (renew && licenceError(lic.start, lic.end, today())) { licLine(); input('py-ls').focus(); return; }
   busy('payOv');
   try {
     const id = await savePayment(data, editing?.id);
     if (editing) { closeSheet('payOv'); toast('Payment updated'); } else showDone({ ...data, id });
     if (renew) {
       try {
-        const f = await changeFirm(data.firm, 'live');
-        view.firms = view.firms.map((x) => (x.firm_code === f.firm_code ? f : x));
-        renderBilling();
-        toast(`${data.firmName} is live for a year from today`);
+        await changeFirm(data.firm, 'live', lic);
+        toast(`${data.firmName} licence: ${fmtY(lic.start)} to ${fmtY(lic.end)}`);
       } catch (e) { fail(`Payment saved, but the licence was not started: ${e instanceof Error ? e.message : 'try again from Clients'}`)(e); }
     }
   } catch (e) { fail('Could not save the payment. Check your connection.')(e); }
@@ -270,6 +295,8 @@ onFirmRender(() => { if (bLevel() >= 1) { void startBilling(); refreshFirmPays()
 
 on({
   openPayment: (b) => openPayment(b.dataset.arg),
+  payLic: () => licLine(),
+  payLicFill: () => fillLicence(),
   payForFirm: (b) => openPayment(undefined, b.dataset.arg, (b.dataset.kind || 'renewal') as PayKind),
   payPeriod: (b) => { view.period = (b.dataset.arg || 'month') as Period; renderBilling(); },
   payGst: (b) => { setSeg('py-gst', b.dataset.v || 'yes'); calc(); },

@@ -1,7 +1,7 @@
 import { saveAccount } from '../data/firebase';
-import { changeFirm, listFirms } from '../data/texora';
+import { changeFirm, listFirms, onFirmChange } from '../data/texora';
 import { level } from '../domain/access';
-import { byUrgency, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
+import { byUrgency, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, licenceDates, licenceError, licenceSpan, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
 import { maintenanceDays } from '../domain/leads';
 import { session } from '../session';
 import { state } from '../state';
@@ -11,8 +11,8 @@ import { closeSheet, openSheet } from '../ui/sheets';
 import { go, type Tab } from './nav';
 import { addCareAlert, careAlert, refreshCare } from './today';
 import { fail, toast } from '../ui/toast';
-import { fmt } from '../utils/dates';
-import { el, esc, html, show, val } from '../utils/dom';
+import { fmt, fmtY, today } from '../utils/dates';
+import { el, esc, html, input, show, val } from '../utils/dom';
 import { initials, money, waNumber } from '../utils/format';
 
 const PAY_LABEL: Record<string, string> = { cash: 'Cash', cheque: 'Cheque', upi: 'UPI' };
@@ -109,7 +109,10 @@ const row = (k: string, v: string): string => `<div class="info-row"><span>${k}<
 const OP_COPY = {
   lock: { label: 'Lock firm', ask: 'Lock this firm? Nobody at the firm can use Texora until it is unlocked.', done: 'Firm locked' },
   unlock: { label: 'Unlock firm', ask: 'Unlock this firm so they can use Texora again?', done: 'Firm unlocked' },
-  live: { label: 'Make live for 1 year', ask: 'Make this firm a live client? Their licence runs 365 days from today and the demo ends.', done: 'Firm is live for a year' },
+} as const;
+const DATES_COPY = {
+  live: { label: 'Make live', ask: 'Make this firm a live client. The demo ends and the licence runs between these dates.', done: 'Firm is live' },
+  dates: { label: 'Change licence dates', ask: 'Change the licence period. The firm can use Texora until the end date.', done: 'Licence dates saved' },
 } as const;
 
 /** Extra sections other modules add to a firm's sheet (tickets, payments, onboarding). */
@@ -140,16 +143,25 @@ function renderFirm(code: string): void {
     ${phone ? row('Phone', `<a href="tel:${esc(phone)}">${esc(phone)}</a>`) : ''}
     ${f.email ? row('Email', `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`) : ''}
     ${f.gstin ? row('GSTIN', esc(f.gstin)) : ''}
-    ${f.plan === 'demo' && f.demo_start ? row('Demo started', esc(fmt(f.demo_start))) : ''}
-    ${f.plan === 'live' && f.licence_start ? row('Licence from', esc(fmt(f.licence_start))) : ''}
+    ${f.plan === 'demo' && f.demo_start ? row('Demo started', esc(fmtY(f.demo_start))) : ''}
+    ${f.plan === 'live' && f.licence_start ? row('Licence from', esc(fmtY(f.licence_start))) : ''}
+    ${f.plan === 'live' && f.licence_end ? row('Licence until', esc(fmtY(f.licence_end))) : ''}
     ${f.ref_name ? row('Reference', esc(f.ref_name)) : ''}
-    ${f.created_at ? row('Created', esc(fmt(f.created_at.slice(0, 10)))) : ''}
+    ${f.created_at ? row('Created', esc(fmtY(f.created_at.slice(0, 10)))) : ''}
     ${row('Signed up', f.source === 'signup' ? 'Themselves, from the app' : 'By the Texora team')}
   </div>
   ${ops.length ? `<div class="sec-label flush">Account</div><div class="fm-ops">
     ${ops.includes('extend') ? `<button type="button" class="btn-ghost" data-action="firmExtend" data-arg="${c}" data-days="7">Extend demo 7 days</button><button type="button" class="btn-ghost" data-action="firmExtend" data-arg="${c}" data-days="15">Extend 15 days</button>` : ''}
-    ${(['unlock', 'live', 'lock'] as const).filter((o) => ops.includes(o)).map((o) => `<button type="button" class="${o === 'lock' ? 'btn-ghost btn-quiet' : 'btn-ghost'}" data-action="firmAsk" data-arg="${o}">${OP_COPY[o].label}</button>`).join('')}
+    ${(['live', 'dates'] as const).filter((o) => ops.includes(o)).map((o) => `<button type="button" class="btn-ghost" data-action="firmDates" data-arg="${o}">${DATES_COPY[o].label}</button>`).join('')}
+    ${(['unlock', 'lock'] as const).filter((o) => ops.includes(o)).map((o) => `<button type="button" class="${o === 'lock' ? 'btn-ghost btn-quiet' : 'btn-ghost'}" data-action="firmAsk" data-arg="${o}">${OP_COPY[o].label}</button>`).join('')}
   </div>
+  <div class="box box-calm" id="box-fmlive"><div class="box-t" id="fm-live-ask"></div>
+    <div class="row2 fields2">
+      <div class="field"><label for="fm-ls">Licence from</label><input id="fm-ls" type="date" required data-input="firmSpan"></div>
+      <div class="field"><label for="fm-le">Licence until</label><input id="fm-le" type="date" required data-input="firmSpan"></div>
+    </div>
+    <div class="help" id="fm-span" aria-live="polite"></div>
+    <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmlive">Cancel</button><button type="button" class="btn-primary" id="fm-live-go" data-action="firmLive" data-arg="${c}">Save</button></div></div>
   <div class="box" id="box-fmop"><div class="box-t" id="fm-ask"></div>
     <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmop">Cancel</button><button type="button" class="btn-primary" id="fm-go" data-action="firmDo" data-arg="${c}">Confirm</button></div></div>` : ''}
   ${sections.map((s) => s(f)).join('')}
@@ -166,19 +178,18 @@ export const refreshFirm = (): void => {
   if (view.openCode && el('firmOv').classList.contains('open')) renderFirm(view.openCode);
 };
 
-const openFirm = (code: string): void => {
-  if (!findFirm(code)) { toast(clientsLevel() < 1 ? 'Your role cannot open Texora clients' : 'That firm is still loading. Try again in a moment.'); return; }
+const openFirm = async (code: string): Promise<void> => {
+  if (clientsLevel() < 1) { toast('Your role cannot open Texora clients'); return; }
+  if (!findFirm(code)) await loadFirms(true);
+  if (!findFirm(code)) { toast(view.error || `Firm ${code} is not on the Texora server`); return; }
   view.openCode = code;
   renderFirm(code);
   openSheet('firmOv');
 };
 
-const run = async (code: string, op: 'extend' | 'lock' | 'unlock' | 'live', done: string, days?: number): Promise<void> => {
+const run = async (code: string, op: 'extend' | 'lock' | 'unlock' | 'live', done: string, extra: { days?: number; start?: string; end?: string } = {}): Promise<void> => {
   try {
-    const f = await changeFirm(code, op, days);
-    view.firms = view.firms.map((x) => (x.firm_code === f.firm_code ? f : x));
-    renderFirms();
-    renderFirm(code);
+    await changeFirm(code, op, extra);
     toast(done);
   } catch (e) { fail(e instanceof Error ? e.message : 'Could not change the firm')(e); }
 };
@@ -192,8 +203,31 @@ on({
   clFilter: (b) => { view.filter = (b.dataset.arg || 'all') as FirmFilter; renderFirms(); },
   clSearch: () => renderFirms(),
   clRefresh: () => loadFirms(true).then(() => { if (view.loaded) toast('Up to date'); }),
-  firmExtend: (b) => run(b.dataset.arg || '', 'extend', `Demo extended by ${b.dataset.days} days`, Number(b.dataset.days)),
+  firmExtend: (b) => run(b.dataset.arg || '', 'extend', `Demo extended by ${b.dataset.days} days`, { days: Number(b.dataset.days) }),
+  firmDates: (b) => {
+    const op = (b.dataset.arg === 'dates' ? 'dates' : 'live') as keyof typeof DATES_COPY;
+    const f = findFirm(view.openCode);
+    const d = licenceDates(op === 'dates' ? f : undefined, today());
+    el('fm-live-ask').textContent = DATES_COPY[op].ask + (f?.status === 'Locked' ? ' It also unlocks the firm.' : '');
+    input('fm-ls').value = d.start;
+    input('fm-le').value = d.end;
+    el('fm-live-go').dataset.op = op;
+    el('fm-live-go').textContent = DATES_COPY[op].label;
+    spanLine();
+    show('box-fmop', false);
+    show('box-fmlive', true);
+    el('box-fmlive').scrollIntoView({ block: 'nearest' });
+  },
+  firmSpan: () => spanLine(),
+  firmLive: (b) => {
+    const start = input('fm-ls').value;
+    const end = input('fm-le').value;
+    if (licenceError(start, end, today())) { spanLine(); return undefined; }
+    const op = (b.dataset.op === 'dates' ? 'dates' : 'live') as keyof typeof DATES_COPY;
+    return run(b.dataset.arg || '', 'live', `${DATES_COPY[op].done}: ${fmtY(start)} to ${fmtY(end)}`, { start, end });
+  },
   firmAsk: (b) => {
+    if (el('box-fmlive')) show('box-fmlive', false);
     const op = b.dataset.arg as keyof typeof OP_COPY;
     el('fm-ask').textContent = OP_COPY[op].ask;
     el('fm-go').dataset.op = op;
@@ -223,6 +257,25 @@ addCareAlert(() => {
   if (!ending.length) return '';
   const names = ending.slice(0, 2).map((f) => f.firm_name).join(', ') + (ending.length > 2 ? ` and ${ending.length - 2} more` : '');
   return careAlert('clients', `${ending.length} demo${ending.length === 1 ? '' : 's'} ending in 3 days`, `${names}. Call them before the demo locks.`, 'ending');
+});
+
+/** Under the licence dates: how long it runs, or what is wrong. */
+function spanLine(): void {
+  const start = input('fm-ls').value;
+  const end = input('fm-le').value;
+  const err = licenceError(start, end, today());
+  const help = el('fm-span');
+  help.textContent = err || `${licenceSpan(start, end)}, ending ${fmtY(end)}`;
+  help.classList.toggle('bad', !!err);
+  (el('fm-live-go') as HTMLButtonElement).disabled = !!err;
+}
+
+// Any change to a firm (here, from Billing, or a lead) updates the list and the open sheet.
+onFirmChange((f) => {
+  view.firms = view.firms.map((x) => (x.firm_code === f.firm_code ? f : x));
+  renderFirms();
+  refreshFirm();
+  refreshCare();
 });
 
 /** Load Texora firms the first time Clients opens (and again when asked). */
