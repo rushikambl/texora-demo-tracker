@@ -2,17 +2,19 @@ import { state } from '../state';
 import { on } from './actions';
 import { closeSheet, openSheet } from './sheets';
 import { openLeadForm } from '../sheets/leadForm';
-import { currentTab, go, type Tab } from '../views/nav';
+import { can } from '../domain/roles';
+import { session } from '../session';
+import { canOpen, currentTab, go, type Tab } from '../views/nav';
 import { el, html } from '../utils/dom';
 
 /** Same scheme as TradeJournal: one letter per page, N for new, ? for this list, Esc to close. */
-const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', a: 'agenda', r: 'reports', c: 'clients', m: 'masters' };
+const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team' };
 const PERIOD_KEYS: Record<string, string> = { '1': 'month', '2': 'last', '9': '90', '0': 'all' };
 
 const SHORTCUTS: [string[], string][] = [
   [['N'], 'New lead'],
   [['/'], 'Search leads'],
-  [['D'], 'Today'], [['L'], 'Leads'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'],
+  [['D'], 'Today'], [['L'], 'Leads'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'], [['T'], 'Team'],
   [['J'], 'Next lead in list'], [['K'], 'Previous lead in list'], [['Enter'], 'Open selected lead'],
   [['E'], 'Edit lead (in lead details)'], [['G'], 'Log a call (in lead details)'], [['U'], 'Update status (in lead details)'],
   [['1'], 'Reports: this month'], [['2'], 'Reports: last month'], [['9'], 'Reports: last 90 days'], [['0'], 'Reports: all time'],
@@ -20,7 +22,11 @@ const SHORTCUTS: [string[], string][] = [
 ];
 
 const showShortcuts = (): void => {
-  html('kb-list', SHORTCUTS.map(([keys, label]) =>
+  const pages = Object.values(PAGE_KEYS);
+  html('kb-list', SHORTCUTS.filter(([, label]) => {
+    const page = pages.find((p) => label.toLowerCase() === p);
+    return !page || canOpen(page);
+  }).map(([keys, label]) =>
     `<div class="kb-row"><span>${label}</span><span>${keys.map((k) => `<kbd class="kb">${k}</kbd>`).join(' ')}</span></div>`).join(''));
   openSheet('kbOv');
 };
@@ -55,12 +61,13 @@ export const startShortcuts = (): void => {
     }
     if (openOverlay) return;
 
-    if (k === 'n') { e.preventDefault(); openLeadForm(); }
+    if (!session.user) return;
+    if (k === 'n') { if (can(session.user.role, 'addLead')) { e.preventDefault(); openLeadForm(); } }
     else if (e.key === '?') { e.preventDefault(); showShortcuts(); }
-    else if (e.key === '/') { e.preventDefault(); go('leads'); el<HTMLInputElement>('q').focus(); }
+    else if (e.key === '/' && canOpen('leads')) { e.preventDefault(); go('leads'); el<HTMLInputElement>('q').focus(); }
     else if (k === 'j') { e.preventDefault(); moveSelection(1); }
     else if (k === 'k') { e.preventDefault(); moveSelection(-1); }
-    else if (PAGE_KEYS[k]) { e.preventDefault(); go(PAGE_KEYS[k]); }
+    else if (PAGE_KEYS[k] && canOpen(PAGE_KEYS[k])) { e.preventDefault(); go(PAGE_KEYS[k]); }
     else if (currentTab() === 'reports' && PERIOD_KEYS[e.key]) {
       e.preventDefault();
       document.querySelector<HTMLElement>(`[data-action=setPeriod][data-arg="${PERIOD_KEYS[e.key]}"]`)?.click();

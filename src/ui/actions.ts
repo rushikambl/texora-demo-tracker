@@ -1,5 +1,5 @@
 /**
- * Event delegation: markup declares data-action / data-change / data-input / data-enter,
+ * Event delegation: markup declares data-action / data-change / data-input / data-enter / data-submit,
  * modules register handlers by name. No inline JS in the HTML.
  */
 type Handler = (el: HTMLElement, ev: Event) => void | Promise<void>;
@@ -35,6 +35,12 @@ export const startActions = (): void => {
   document.addEventListener('input', (ev) => {
     const target = (ev.target as HTMLElement).closest<HTMLElement>('[data-input]');
     if (target) run(target.dataset.input, target, ev);
+  });
+  document.addEventListener('submit', (ev) => {
+    const target = (ev.target as HTMLElement).closest<HTMLElement>('[data-submit]');
+    if (!target) return;
+    ev.preventDefault();
+    run(target.dataset.submit, target, ev);
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter') return;
