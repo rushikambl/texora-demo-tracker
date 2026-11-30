@@ -1,4 +1,5 @@
 import type { Period } from './domain/reports';
+import { DEFAULT_SETTINGS, type Settings } from './domain/settings';
 import type { AppUser, Lead, Master, MasterType } from './types';
 
 /** Single in-memory store; Firestore listeners fill it and views read from it. */
@@ -6,6 +7,7 @@ export const state = {
   leads: [] as Lead[],
   masters: [] as Master[],
   users: [] as AppUser[],
+  settings: { ...DEFAULT_SETTINGS } as Settings,
   leadsLoaded: false,
   mastersLoaded: false,
   statusFilter: 'active',

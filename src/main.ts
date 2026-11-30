@@ -6,8 +6,9 @@ import './styles/views.css';
 import './styles/responsive.css';
 import './styles/team.css';
 import './styles/pro.css';
+import './styles/board.css';
 
-import { loadUser, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchUsers } from './data/firebase';
+import { loadUser, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchSettings, watchUsers } from './data/firebase';
 import { seedMasters } from './data/masterSync';
 import { syncAssignments } from './data/teamSync';
 import { can } from './domain/roles';
@@ -27,6 +28,8 @@ import { renderLeads } from './views/leads';
 import { renderMasters } from './views/masters';
 import { applyNav, go, onTabChange } from './views/nav';
 import { renderDashboard } from './views/dashboard';
+import { renderPipeline, startPipeline } from './views/pipeline';
+import { applyLetterhead, renderSettings } from './views/settings';
 import { refreshReport, renderReportList } from './views/reportsHub';
 import { renderTeam } from './views/team';
 import { renderToday } from './views/today';
@@ -39,10 +42,12 @@ import './sheets/statusSheet';
 import './sheets/masterSheet';
 import './views/bulk';
 import './views/search';
+import './sheets/importSheet';
 
 const renderAll = (): void => {
   renderToday();
   renderLeads();
+  renderPipeline();
   renderAgenda();
   renderDashboard();
   renderReportList();
@@ -82,7 +87,13 @@ startSheets();
 startCallSheet();
 startShortcuts();
 startPwa();
-onTabChange((tab) => { if (tab === 'masters') renderMasters(); if (tab === 'team') renderTeam(); });
+startPipeline();
+onTabChange((tab) => {
+  if (tab === 'masters') renderMasters();
+  if (tab === 'team') renderTeam();
+  if (tab === 'pipeline') renderPipeline();
+  if (tab === 'settings') renderSettings();
+});
 
 el('greeting').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -95,6 +106,7 @@ const start = (u: AppUser): void => {
   body.classList.toggle('no-value', !can(u.role, 'seeValue'));
   body.classList.toggle('no-export', !can(u.role, 'export'));
   body.classList.toggle('no-add', !can(u.role, 'addLead'));
+  body.classList.toggle('can-import', can(u.role, 'import'));
   fillAccount();
   applyNav();
   go('today');
@@ -123,6 +135,12 @@ const start = (u: AppUser): void => {
     console.error(err);
     toast(`Could not load masters: ${err.code}`);
   });
+
+  watchSettings((s) => {
+    state.settings = s;
+    applyLetterhead();
+    renderSettings();
+  }, (err) => console.error('Could not load company details', err));
 
   watchUsers(u, (users) => {
     state.users = users;
