@@ -10,14 +10,13 @@ import { el, esc, select, setVal, val } from '../utils/dom';
 import { addFirmSection, findFirm, onFirmRender, refreshFirm } from './clients';
 import { refreshCare } from './today';
 
-const STEPS = ONBOARDING;
 
 const accounts = { map: new Map<string, Account>(), watching: false };
 const cLevel = (): number => (session.user ? level(session.user, 'clients') : 0);
 
 const accountOf = (code: string): Account => accounts.map.get(code) || {};
 const stepsDone = (f: Firm, a: Account = accountOf(f.firm_code)): number =>
-  STEPS.filter((s) => (a.steps?.[s.key] || 0) > 0).length + (f.plan === 'live' ? 1 : 0);
+  ONBOARDING.filter((s) => (a.steps?.[s.key] || 0) > 0).length + (f.plan === 'live' ? 1 : 0);
 
 const managers = () => state.users.filter((u) => u.active && level(u, 'clients') >= 2).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -27,14 +26,14 @@ addFirmSection((f) => {
   const lv = cLevel();
   const c = esc(f.firm_code);
   const notes = (a.notes || []).slice().sort((x, y) => y.t - x.t);
-  const total = STEPS.length + 1;
+  const total = ONBOARDING.length + 1;
   const manager = lv >= 3
     ? `<div class="field"><label for="ac-mgr">Account manager</label><select id="ac-mgr" data-change="acManager" data-arg="${c}"><option value="">Nobody yet</option>${managers().map((u) => `<option value="${esc(u.uid)}">${esc(u.name)}</option>`).join('')}</select></div>`
     : `<div class="info"><div class="info-row"><span>Account manager</span><span>${a.manager ? esc(userName(a.manager)) : '<span class="muted">Nobody yet</span>'}</span></div></div>
        ${lv >= 2 && a.manager !== me().uid ? `<button type="button" class="btn-ghost" data-action="acTake" data-arg="${c}">Look after this client</button>` : ''}`;
   return `<div class="sec-label flush">Onboarding <small>${stepsDone(f, a)} of ${total}</small></div>
   <div class="steps" role="group" aria-label="Onboarding steps">
-    ${STEPS.map((s) => {
+    ${ONBOARDING.map((s) => {
       const at = a.steps?.[s.key] || 0;
       return `<label class="step${at ? ' done' : ''}"><input type="checkbox" data-change="acStep" data-arg="${c}" data-step="${s.key}"${at ? ' checked' : ''}${lv < 2 ? ' disabled' : ''}><span>${esc(s.label)}</span>${at ? `<small>${ago(at)}</small>` : ''}</label>`;
     }).join('')}
@@ -69,7 +68,7 @@ const save = (code: string, data: Parameters<typeof saveAccount>[1], ok: string)
 on({
   acStep: (b) => {
     const box = b as HTMLInputElement;
-    const label = STEPS.find((s) => s.key === box.dataset.step)?.label || 'Step';
+    const label = ONBOARDING.find((s) => s.key === box.dataset.step)?.label || 'Step';
     return save(box.dataset.arg || '', { step: [box.dataset.step || '', box.checked] }, box.checked ? `${label}: done` : `${label}: not done`);
   },
   acManager: (b) => save(b.dataset.arg || '', { manager: select('ac-mgr').value || null }, 'Account manager changed'),

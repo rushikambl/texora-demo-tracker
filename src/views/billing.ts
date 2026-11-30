@@ -64,7 +64,7 @@ const renewRow = (f: Firm): string => {
     </span></div>`;
 };
 
-export const renderBilling = (): void => {
+const renderBilling = (): void => {
   if (bLevel() < 1) return;
   const [mFrom, mTo] = range('month');
   const [fFrom, fTo] = range('fy');

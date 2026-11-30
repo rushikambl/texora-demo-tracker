@@ -28,9 +28,8 @@ const openCount = (): number => view.tickets.filter((t) => t.status !== 'Resolve
 const ticketRow = (t: Ticket): string => {
   const m = metaOf(t);
   const pr = m?.priority && m.priority !== 'normal' ? `<span class="tag ${m.priority === 'high' ? 'tone-red' : 'tone-muted'}">${PRIORITY_LABEL[m.priority]}</span>` : '';
-  const right = t.status === 'Resolved'
-    ? '<span class="tag tone-green">Resolved</span>'
-    : pr || `<span class="tag tone-amber">Open</span>`;
+  // The filter already says which tickets are open, so only priority and Resolved get a tag.
+  const right = t.status === 'Resolved' ? '<span class="tag tone-green">Resolved</span>' : pr;
   const who = m?.assignee ? userName(m.assignee) : 'Unassigned';
   return `<button type="button" class="lead-row tk-row" data-action="openTicket" data-arg="${t.id}">
     <span class="av" aria-hidden="true">${esc(initials(t.firm_name || t.firm_code))}</span>
@@ -38,7 +37,7 @@ const ticketRow = (t: Ticket): string => {
     <span class="lead-right">${right}<span class="lead-meta${overdue(t) ? ' over' : ''}">${esc(t.status === 'Resolved' ? waitLabel(t) : `${who}, ${waitLabel(t).toLowerCase()}`)}</span></span></button>`;
 };
 
-export const renderTickets = (): void => {
+const renderTickets = (): void => {
   el('sb-b-tickets').textContent = view.loaded && openCount() ? String(openCount()) : '';
   if (!view.loaded) {
     html('l-tickets', view.error ? empty('Could not load tickets', view.error) : empty('Loading tickets…', ''));
