@@ -12,6 +12,36 @@ service cloud.firestore {
     function profile() { return get(userPath(uid())).data; }
     function hasRole(roles) { return isUser() && profile().active == true && profile().role in roles; }
 
+    // Custom roles. A person's module levels (0 none, 1 view, 2 edit, 3 full) are copied from their custom role;
+    // without one they get these starting levels. Must match src/domain/access.ts.
+    function careDefaults() {
+      return {
+        'owner': {'clients': 3, 'tickets': 3, 'billing': 3},
+        'admin': {'clients': 3, 'tickets': 3, 'billing': 3},
+        'sales': {'clients': 0, 'tickets': 0, 'billing': 0},
+        'demo': {'clients': 0, 'tickets': 0, 'billing': 0},
+        'support': {'clients': 2, 'tickets': 2, 'billing': 2},
+        'partner': {'clients': 0, 'tickets': 0, 'billing': 0},
+        'viewer': {'clients': 1, 'tickets': 1, 'billing': 1}
+      };
+    }
+    function lvl(m) {
+      let p = profile();
+      return p.role == 'owner' ? 3
+        : p.get('mods', null) != null ? p.mods.get(m, 0)
+        : careDefaults()[p.role].get(m, 0);
+    }
+    function rolePath(id) { return /databases/$(database)/documents/roles/$(id); }
+    // A profile either has no custom role, or carries exactly the base and levels of the role it names.
+    function roleOk() {
+      let d = request.resource.data;
+      return d.get('roleId', null) == null
+        ? d.get('mods', null) == null
+        : (d.roleId is string
+          && getAfter(rolePath(d.roleId)).data.base == d.role
+          && getAfter(rolePath(d.roleId)).data.mods == d.mods);
+    }
+
     // Fields this write changes on an existing document.
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function keeps(keys) { return !changed().hasAny(keys); }
@@ -58,21 +88,33 @@ service cloud.firestore {
           && request.resource.data.role == 'owner'
           && !exists(/databases/$(database)/documents/meta/owner)
           && getAfter(/databases/$(database)/documents/meta/owner).data.uid == uid())
-        || (hasRole(['owner']) && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'])
-        || (hasRole(['admin']) && request.resource.data.role in ['sales', 'demo', 'support', 'partner']);
+        || (hasRole(['owner']) && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'] && roleOk())
+        || (hasRole(['admin']) && request.resource.data.role in ['sales', 'demo', 'support', 'partner'] && roleOk());
 
       allow update: if
         // Owner edits their own profile but can never demote or deactivate themselves.
         (hasRole(['owner']) && userId == uid()
-          && request.resource.data.role == 'owner' && request.resource.data.active == true)
+          && request.resource.data.role == 'owner' && request.resource.data.active == true && roleOk())
         || (hasRole(['owner']) && resource.data.role != 'owner'
-          && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'])
+          && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'] && roleOk())
         || (hasRole(['admin']) && userId != uid()
           && resource.data.role in ['sales', 'demo', 'support', 'partner']
-          && request.resource.data.role in ['sales', 'demo', 'support', 'partner']);
+          && request.resource.data.role in ['sales', 'demo', 'support', 'partner'] && roleOk());
 
       // Logins are deactivated, never deleted, so their history stays readable.
       allow delete: if false;
+    }
+
+    // Custom roles: everyone who works in the app reads them (for names); only the Owner creates or changes them.
+    match /roles/{roleId} {
+      allow read: if hasRole(['owner', 'admin', 'sales', 'demo', 'support', 'viewer']);
+      allow create, update: if hasRole(['owner'])
+        && request.resource.data.keys().hasOnly(['name', 'base', 'mods', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+        && request.resource.data.base in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer']
+        && request.resource.data.mods is map;
+      allow delete: if hasRole(['owner']);
     }
 
     match /leads/{leadId} {
