@@ -173,3 +173,38 @@ body.dragging .pcol.over{border-color:var(--blue);background:var(--blue-bg)}
 .tx-pass{font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.02em}
 .tx-wa{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:8px;background:#1F7A45;border-color:#1F7A45}
 .tx-wa:hover{background:#1A6A3C}
+
+/* ---------- Texora clients ---------- */
+.tag.tone-red{--dot:var(--red);color:var(--red)}
+.tag.tone-amber{--dot:var(--amber);color:var(--amber)}
+.tag.tone-green{--dot:var(--green)}
+.tag.tone-muted{--dot:var(--muted)}
+.chip .n{margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cl-refresh{margin-left:auto;font-size:12px}
+.fm-ops{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.fm-ops button{flex:1 1 160px}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.tk-msg{font-size:15px;line-height:1.55;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;margin:0 0 16px;white-space:normal;overflow-wrap:anywhere}
+.fm-list{margin-bottom:16px}
+#p-tickets>.team-note{margin-top:12px}
+.fields2{gap:12px}
+.fields2 .field{min-width:0}
+.check{display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.45;color:var(--ink2);margin:4px 0 16px;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:var(--blue)}
+.sec-acts{margin-left:auto;display:flex;align-items:center;gap:12px}
+.pay-amt{font-variant-numeric:tabular-nums}
+@media (max-width:560px){.fields2{flex-direction:column;gap:0}}
+.py-done-t{font-size:15px;line-height:1.5;margin:0 0 16px}
+.renew-act{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-left:auto}
+.renew-row{cursor:default}
+@media (max-width:560px){.renew-row{flex-wrap:wrap}.renew-act{width:100%;justify-content:flex-start;padding-left:56px}}
+.steps{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;background:var(--card);font-size:14px;color:var(--ink2);cursor:pointer}
+.step+.step{border-top:1px solid var(--line)}
+.step input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:var(--green)}
+.step span{flex:1}
+.step small{font-size:12px;color:var(--muted)}
+.step.done span{color:var(--ink)}
+.step input:disabled{cursor:default}
+.kpis b{font-variant-numeric:tabular-nums}
+a.btn-sm{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
