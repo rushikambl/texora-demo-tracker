@@ -1,6 +1,6 @@
-import { COMPANY } from '../config';
 import { csvCell } from '../domain/csv';
 import { PERIODS, rangeFor, type PeriodKey } from '../domain/periods';
+import { fileSlug } from '../domain/settings';
 import { reportsFor, totalsOf, type Cell, type Col, type Group, type ReportDef, type ReportResult } from '../domain/reportDefs';
 import { can } from '../domain/roles';
 import { me, session } from '../session';
@@ -149,14 +149,14 @@ const exportCsv = (): void => {
   if (!res || !def) return;
   const tot = totalsOf(res);
   const lines = [
-    csvCell(`${COMPANY}: ${def.title}`), csvCell(el('rp-meta').textContent || ''), '',
+    csvCell(`${state.settings.company}: ${def.title}`), csvCell(el('rp-meta').textContent || ''), '',
     res.cols.map((c) => csvCell(c.label)).join(','),
     ...res.rows.map((r) => res.cols.map((c) => csvCell(r.cells[c.key] ?? '')).join(',')),
   ];
   if (tot) lines.push(res.cols.map((c, i) => csvCell(i === 0 ? 'Total' : c.key in tot ? String(tot[c.key]) : '')).join(','));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([`﻿${lines.join('\n')}`], { type: 'text/csv' }));
-  a.download = `${COMPANY.toLowerCase()}-${def.id}-${today()}.csv`;
+  a.download = `${fileSlug(state.settings)}-${def.id}-${today()}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

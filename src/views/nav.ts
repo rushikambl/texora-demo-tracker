@@ -6,7 +6,7 @@ import { el } from '../utils/dom';
 export type { Tab };
 
 export const TAB_TITLE: Record<Tab, string> = {
-  today: 'Today', dashboard: 'Dashboard', leads: 'Leads', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team',
+  today: 'Today', dashboard: 'Dashboard', leads: 'Leads', pipeline: 'Pipeline', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team', settings: 'Company details',
 };
 
 let current: Tab = 'today';
@@ -18,7 +18,7 @@ export const onTabChange = (fn: (tab: Tab) => void): void => { listeners.push(fn
 const allowed = (): Tab[] => (session.user ? tabsFor(session.user.role) : ['today']);
 export const canOpen = (tab: Tab): boolean => allowed().includes(tab);
 
-const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'clients'];
+const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'pipeline', 'clients'];
 export const mobileTabs = (tabs: Tab[]): Tab[] => MOBILE_ORDER.filter((t) => tabs.includes(t)).slice(0, 5);
 
 /** Hide every navigation button the signed-in role can't use. */
@@ -38,7 +38,9 @@ export const applyNav = (): void => {
     while (n && !n.classList.contains('sb-grp')) { if (!n.hidden) any = true; n = n.nextElementSibling as HTMLElement | null; }
     g.hidden = !any;
   });
-  document.body.classList.toggle('one-tab', tabs.filter((t) => t !== 'masters' && t !== 'team').length < 2);
+  document.body.classList.toggle('one-tab', tabs.filter((t) => !['masters', 'team', 'settings'].includes(t)).length < 2);
+  // List and Board switch between Leads and Pipeline; it only makes sense when both are open to this role.
+  document.body.classList.toggle('has-board', tabs.includes('pipeline') && tabs.includes('leads'));
 };
 
 export const go = (want: Tab): void => {
@@ -48,14 +50,18 @@ export const go = (want: Tab): void => {
   const title = tab === 'leads' && session.user?.role === 'partner' ? 'My referrals' : TAB_TITLE[tab];
   el('pg-title').textContent = title;
   document.title = `${title} · Texora Demo Tracker`;
+  // On phones the board has no bottom tab of its own for most roles, so Leads stays lit while it is open.
+  const bottomHas = (t: Tab) => !!document.querySelector(`.tab[data-arg=${t}]:not([hidden])`);
+  const lit = (b: HTMLElement) => b.dataset.arg === tab
+    || (b.classList.contains('tab') && tab === 'pipeline' && b.dataset.arg === 'leads' && !bottomHas('pipeline'));
   document.querySelectorAll<HTMLElement>('.tab, .sb-item').forEach((b) => {
-    const active = b.dataset.arg === tab;
+    const active = lit(b);
     b.classList.toggle('active', active);
     if (active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   const mayAdd = !!session.user && can(session.user.role, 'addLead');
-  el('fab').classList.toggle('hide', !mayAdd || !['today', 'leads', 'agenda'].includes(tab));
+  el('fab').classList.toggle('hide', !mayAdd || !['today', 'leads', 'pipeline', 'agenda'].includes(tab));
   window.scrollTo({ top: 0 });
   listeners.forEach((fn) => fn(tab));
 };

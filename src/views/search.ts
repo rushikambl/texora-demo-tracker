@@ -8,6 +8,7 @@ import { el, esc, html, input } from '../utils/dom';
 import { digits } from '../utils/format';
 import { openDetail } from '../sheets/leadDetail';
 import { openLeadForm } from '../sheets/leadForm';
+import { openImport } from '../sheets/importSheet';
 import { go, TAB_TITLE, type Tab } from './nav';
 
 type Item = { label: string; hint: string; run: () => void };
@@ -20,7 +21,10 @@ const build = (q: string): Item[] => {
   const t = q.trim().toLowerCase();
   const d = q.replace(/\D/g, '');
   const pages: Item[] = tabsFor(u.role).map((tab: Tab) => ({ label: TAB_TITLE[tab], hint: 'Page', run: () => go(tab) }));
-  const actions: Item[] = can(u.role, 'addLead') ? [{ label: 'New lead', hint: 'Action', run: () => openLeadForm() }] : [];
+  const actions: Item[] = [
+    ...(can(u.role, 'addLead') ? [{ label: 'New lead', hint: 'Action', run: () => openLeadForm() }] : []),
+    ...(can(u.role, 'import') ? [{ label: 'Import leads from Excel', hint: 'Action', run: () => openImport() }] : []),
+  ];
   const leads: Item[] = state.leads
     .filter((l) => !t || [l.name, l.co, l.city, l.ref, l.accountant].some((v) => (v || '').toLowerCase().includes(t)) || (d.length >= 3 && digits(l.ph).includes(d)))
     .slice(0, 8)
