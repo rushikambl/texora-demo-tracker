@@ -104,9 +104,9 @@ onTabChange((tab) => {
   if (tab === 'team') renderTeam();
   if (tab === 'pipeline') renderPipeline();
   if (tab === 'settings') renderSettings();
-  if (tab === 'clients') startClients();
-  if (tab === 'tickets') startTickets();
-  if (tab === 'billing') startBilling();
+  if (tab === 'clients') void startClients();
+  if (tab === 'tickets') void startTickets();
+  if (tab === 'billing') void startBilling();
 });
 
 el('greeting').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -124,9 +124,9 @@ const start = (u: AppUser): void => {
   body.classList.toggle('can-import', can(u.role, 'import'));
   fillAccount();
   applyNav();
-  if (level(u, 'tickets') > 0) startTickets(); // open count on the sidebar
-  if (level(u, 'billing') > 0) startBilling(); // renewals due on the sidebar
-  if (level(u, 'clients') > 0) startClients(); // demos ending, on Today
+  if (level(u, 'tickets') > 0) void startTickets(); // open count on the sidebar
+  if (level(u, 'billing') > 0) void startBilling(); // renewals due on the sidebar
+  if (level(u, 'clients') > 0) void startClients(); // demos ending, on Today
   go('today');
 
   let launched = false;
