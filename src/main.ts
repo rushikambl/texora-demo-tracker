@@ -8,7 +8,8 @@ import './styles/team.css';
 import './styles/pro.css';
 import './styles/board.css';
 
-import { loadUser, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchSettings, watchUsers } from './data/firebase';
+import { loadUser, movePrivateFields, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchSettings, watchUsers } from './data/firebase';
+import { inlinePrivate, mergeLead } from './domain/privacy';
 import { seedMasters } from './data/masterSync';
 import { syncAssignments } from './data/teamSync';
 import { can } from './domain/roles';
@@ -112,10 +113,16 @@ const start = (u: AppUser): void => {
   go('today');
 
   let launched = false;
-  watchLeads(u, (leads) => {
-    state.leads = leads.map((l) => forRole(u, l));
+  let moved = false; // once per session: a failure (offline, old rules) waits for the next app start
+  watchLeads(u, (p) => {
+    const leads = p.leads;
+    state.leads = leads.map((l) => forRole(u, mergeLead(l, p.contacts.get(l.id), p.deals.get(l.id))));
     state.leadsLoaded = true;
     setStatus('live', 'Live', `Connected. ${leads.length} lead${leads.length === 1 ? '' : 's'} loaded`);
+    if ((u.role === 'owner' || u.role === 'admin') && !moved && leads.some((l) => inlinePrivate(l).length)) {
+      moved = true;
+      movePrivateFields(leads).catch((e) => console.error('Could not move phone numbers and amounts to their private documents', e));
+    }
     renderAll();
     void seedMasters();
     void syncAssignments();
