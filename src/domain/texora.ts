@@ -2,6 +2,7 @@ import type { Role } from '../types';
 
 /** Where Texora clients sign in, and the bridge on the Texora server that creates their demo firms. */
 export const TEXORA_WEB = 'https://texora-cloud.web.app/';
+export const TEXORA_APK = 'https://drive.google.com/file/d/1S4LGcN5WvdLaDeX-0fC9c9zPHODpLrjd/view';
 export const BRIDGE_URL = 'https://texoratech.in/apis/admin/tracker_bridge.php';
 export const DEMO_DAYS = 20;
 
@@ -40,19 +41,24 @@ export const firmUrgent = (s: FirmState | undefined): boolean =>
 export const loginMessage = (o: { name: string; firmCode: string; password: string; from: string }): string => {
   const first = o.name.trim().split(/\s+/)[0] || '';
   return [
-    `Namaste ${first} 🙏`,
+    first ? `Dear ${first},` : 'Hello,',
     '',
-    `Aapka Texora demo account ready hai: ${DEMO_DAYS} din free.`,
+    `Your Texora demo account is ready. You can use it free for ${DEMO_DAYS} days.`,
     '',
-    `🌐 Web: ${TEXORA_WEB}`,
-    '📱 iPhone app: App Store par "Texora"',
-    '',
+    '*Login details*',
     `Firm code: ${o.firmCode}`,
     'Username: admin',
     `Password: ${o.password}`,
     '',
-    'Login karte waqt firm code zaroor daalein. Koi bhi sawaal ho toh isi number par message karein.',
+    '*Open Texora*',
+    `Web: ${TEXORA_WEB}`,
+    `Android app: ${TEXORA_APK}`,
+    'iPhone app: search "Texora" on the App Store',
     '',
-    `${o.from} | Texora`,
+    'Please enter the firm code every time you log in. For any help, reply to this message.',
+    '',
+    'Regards,',
+    o.from,
+    'Texora Technologies',
   ].join('\n');
 };
