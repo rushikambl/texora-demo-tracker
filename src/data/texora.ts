@@ -64,11 +64,21 @@ export const listFirms = async (fresh = false): Promise<Firm[]> => {
   return r.firms;
 };
 
-/** Extend a demo, lock, unlock or make a firm live for a year. Returns the firm as it is now. */
-export const changeFirm = async (code: string, op: 'extend' | 'lock' | 'unlock' | 'live', days?: number): Promise<Firm> => {
-  const r = await bridge<{ firm: Firm }>('firm', { code, op, days });
+type FirmChange = { days?: number; start?: string; end?: string };
+const firmListeners: ((f: Firm) => void)[] = [];
+/** Called after any firm changes on the server, so every screen holding a copy stays in step. */
+export const onFirmChange = (fn: (f: Firm) => void): void => { firmListeners.push(fn); };
+
+/** Extend a demo, lock, unlock, or make a firm live with licence dates. Returns the firm as it is now. */
+export const changeFirm = async (code: string, op: 'extend' | 'lock' | 'unlock' | 'live', extra: FirmChange = {}): Promise<Firm> => {
+  const r = await bridge<{ firm: Firm }>('firm', { code, op, ...extra });
   forgetFirm(code);
   if (firmsCache) firmsCache.firms = firmsCache.firms.map((f) => (f.firm_code === r.firm.firm_code ? r.firm : f));
+  firmListeners.forEach((fn) => fn(r.firm));
+  // An older bridge ignores the dates and starts a year from today: say so instead of pretending.
+  if (op === 'live' && extra.start && (r.firm.licence_start !== extra.start || r.firm.licence_end !== extra.end)) {
+    throw new Error('The Texora server saved the licence but not your dates (it needs an update). Check the dates on the client.');
+  }
   return r.firm;
 };
 
