@@ -4,7 +4,7 @@ export type PayMode = 'upi' | 'bank' | 'cheque' | 'cash';
 export type PayKind = 'licence' | 'renewal' | 'setup' | 'other';
 
 export const MODE_LABEL: Record<PayMode, string> = { upi: 'UPI', bank: 'Bank transfer', cheque: 'Cheque', cash: 'Cash' };
-export const KIND_LABEL: Record<PayKind, string> = { licence: 'New licence (1 year)', renewal: 'Renewal (1 year)', setup: 'Setup and training', other: 'Other' };
+export const KIND_LABEL: Record<PayKind, string> = { licence: 'New licence', renewal: 'Renewal', setup: 'Setup and training', other: 'Other' };
 
 /** A payment received from a Texora client. Amounts in rupees; `amount` is before GST. */
 export interface Payment {
