@@ -9,6 +9,8 @@ import { on } from '../ui/actions';
 import { fail, toast } from '../ui/toast';
 import { today } from '../utils/dates';
 import { el, esc, html, select } from '../utils/dom';
+import { downloadCsv } from '../utils/download';
+import { fileSlug } from '../domain/settings';
 import { onSelectionChange, renderLeads, selected } from './leads';
 
 let confirmDelete = false;
@@ -25,7 +27,8 @@ const drawBulk = (): void => {
   el('bulk-n').textContent = `${n} selected`;
   const people = teammates(['owner', 'admin', 'sales']);
   html('bulk-as', `<option value="">Assign to…</option>${people.map((p) => `<option value="${esc(p.uid)}">${esc(p.name)}</option>`).join('')}<option value="__none">Unassigned</option>`);
-  const stages = allowedStatuses(me().role).filter((s) => s !== 'closed');
+  // Won needs an amount and demos need a date, so those go through the lead's own form, one at a time.
+  const stages = allowedStatuses(me().role).filter((s) => s !== 'closed' && s !== 'demo' && s !== 'redemo');
   html('bulk-st', `<option value="">Move to stage…</option>${stages.map((s) => `<option value="${s}">${STATUS_LABEL[s]}</option>`).join('')}`);
   select('bulk-st').hidden = !stages.length;
   const del = bar.querySelector<HTMLElement>('[data-action=bulkDelete]');
@@ -73,12 +76,7 @@ on({
   },
   bulkExport: () => {
     const ls = picked();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`﻿${leadsToCsv(ls)}`], { type: 'text/csv' }));
-    a.download = `texora-leads-${today()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    downloadCsv(`${fileSlug(state.settings)}-leads-${today()}.csv`, leadsToCsv(ls));
     toast(`Exported ${ls.length} lead${ls.length === 1 ? '' : 's'}`);
   },
   bulkDelete: async () => {

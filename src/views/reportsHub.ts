@@ -11,6 +11,7 @@ import { toast } from '../ui/toast';
 import { fmtY, today } from '../utils/dates';
 import { el, esc, html, input, select, setVal, show } from '../utils/dom';
 import { money } from '../utils/format';
+import { downloadCsv } from '../utils/download';
 import { openDetail } from '../sheets/leadDetail';
 
 const GROUPS: Group[] = ['Pipeline', 'Demos', 'Team & sources', 'Revenue', 'Lost & market', 'Activity'];
@@ -154,12 +155,7 @@ const exportCsv = (): void => {
     ...res.rows.map((r) => res.cols.map((c) => csvCell(r.cells[c.key] ?? '')).join(',')),
   ];
   if (tot) lines.push(res.cols.map((c, i) => csvCell(i === 0 ? 'Total' : c.key in tot ? String(tot[c.key]) : '')).join(','));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([`﻿${lines.join('\n')}`], { type: 'text/csv' }));
-  a.download = `${fileSlug(state.settings)}-${def.id}-${today()}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  downloadCsv(`${fileSlug(state.settings)}-${def.id}-${today()}.csv`, lines.join('\n'));
   toast('Report exported. It opens in Excel');
 };
 

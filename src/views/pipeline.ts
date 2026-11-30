@@ -11,6 +11,7 @@ import { closeSheet, openSheet } from '../ui/sheets';
 import { fail, toast } from '../ui/toast';
 import { el, esc, html, select, show } from '../utils/dom';
 import { initials, money } from '../utils/format';
+import { addDays, today } from '../utils/dates';
 import { openReject } from '../sheets/leadDetail';
 import { openStatusFor } from '../sheets/statusSheet';
 
@@ -95,8 +96,9 @@ const moveTo = async (id: string, to: Status): Promise<void> => {
   if (kind === 'sheet') { openStatusFor(id, to); return; }
   if (kind === 'reject') { openReject(id); return; }
   const data: Partial<Lead> = { st: to };
-  if (to === 'given') data.givenAt = Date.now();
-  if (l.st === 'rejected') Object.assign(data, { rejectReason: null, rejectNotes: null });
+  // Same follow-ups as the lead's own buttons: call back two days after a demo, and today when reopening.
+  if (to === 'given') Object.assign(data, { givenAt: Date.now(), fu: addDays(today(), 2) });
+  if (l.st === 'rejected') Object.assign(data, { rejectReason: null, rejectNotes: null, fu: today() });
   try {
     await updateLead(id, data, activity('status', `Status changed to ${STATUS_LABEL[to]} on the pipeline board`));
     toast(`${l.name} moved to ${STATUS_LABEL[to]}`);
