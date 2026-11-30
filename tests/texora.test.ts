@@ -11,12 +11,14 @@ describe('Texora accounts from the tracker', () => {
 
   it('writes the login message with code, user and password', () => {
     const m = loginMessage({ name: 'Vickybhai Shah', firmCode: '1322', password: 'Kmtr@4729', from: 'Rushi' });
-    expect(m).toContain('Namaste Vickybhai');
+    expect(m).toContain('Dear Vickybhai,');
     expect(m).toContain('Firm code: 1322');
     expect(m).toContain('Username: admin');
     expect(m).toContain('Password: Kmtr@4729');
     expect(m).toContain('https://texora-cloud.web.app/');
-    expect(m.trim().endsWith('Rushi | Texora')).toBe(true);
+    expect(m).toContain('drive.google.com/file/d/');
+    expect(m).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+    expect(m.trim().endsWith('Rushi\nTexora Technologies')).toBe(true);
   });
 
   it('describes the account state', () => {
