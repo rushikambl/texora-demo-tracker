@@ -189,8 +189,8 @@
 
   <!-- TEAM -->
   <section id="p-team" class="panel" aria-label="Team">
-    <div class="team-head"><div class="sec-label big">Team <small id="c-team"></small></div><button type="button" class="btn-sm" data-action="openTeammate">Add teammate</button></div>
-    <p class="team-note">Give each person a login ID and password. They can change their password after signing in. If someone forgets theirs, deactivate the old login and create a new one.</p>
+    <div class="team-head"><div class="team-count"><span class="mob-only">Team</span><small id="c-team"></small></div><button type="button" class="btn-sm" data-action="openTeammate">Add teammate</button></div>
+    <p class="team-note">Forgot a password? Deactivate the old login and create a new one.</p>
     <div class="lead-list" id="l-team"></div>
   </section>
 
@@ -392,8 +392,10 @@
   <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="ac-name" tabindex="-1">
     <div class="handle"></div>
     <div class="acct-head"><span class="av av-lg" id="ac-av" aria-hidden="true"></span><div><div class="d-name" id="ac-name"></div><div class="d-co" id="ac-meta"></div></div></div>
-    <button class="btn-ghost mob-team" id="ac-team" data-action="goTeam">Team</button>
-    <button class="btn-ghost mob-team" id="ac-masters" data-action="goMasters">Masters</button>
+    <div class="acct-menu mob-team" id="ac-menu">
+      <button type="button" class="menu-row" id="ac-team" data-action="goTeam"><span>Team</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="menu-row" id="ac-masters" data-action="goMasters"><span>Masters</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
     <div class="sec-label flush">Change password</div>
     <div class="field"><label for="ac-cur">Current password</label><input id="ac-cur" type="password" autocomplete="current-password"></div>
     <div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" autocomplete="new-password" aria-describedby="ac-err"><div class="err" id="ac-err"></div></div>
