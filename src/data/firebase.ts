@@ -44,6 +44,9 @@ export const signIn = async (loginId: string, password: string): Promise<void> =
 
 export const signOutNow = async (): Promise<void> => { await signOut(auth); };
 
+/** The signed-in user's current login token, for the Texora server to check who is asking. */
+export const idToken = async (): Promise<string | null> => (auth.currentUser ? auth.currentUser.getIdToken() : null);
+
 export const changeMyPassword = async (current: string, next: string): Promise<void> => {
   const u = auth.currentUser;
   if (!u?.email) throw new Error('Not signed in');
