@@ -5,7 +5,17 @@ import { ago, fmtT, rel, today } from '../utils/dates';
 import { el, esc, html, show } from '../utils/dom';
 import { money } from '../utils/format';
 
+/** Client-care reminders other pages add to Today (tickets waiting, demos ending, renewals due). */
+const care: (() => string)[] = [];
+export const addCareAlert = (fn: () => string): void => { care.push(fn); };
+export const refreshCare = (): void => { html('care-alerts', care.map((fn) => fn()).join('')); };
+
+/** One reminder row that opens a page. */
+export const careAlert = (tab: string, title: string, text: string, filter = ''): string =>
+  `<button type="button" class="alert" data-action="${filter ? 'careOpen' : 'go'}" data-arg="${esc(tab)}"${filter ? ` data-filter="${esc(filter)}"` : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>${esc(title)}</strong><span>${esc(text)}</span></span></button>`;
+
 export const renderToday = (): void => {
+  refreshCare();
   const t = today();
   const open = state.leads.filter(isActive);
   const demos = open.filter((l) => hasDemo(l) && l.dd === t).sort((a, b) => (a.dt || '99').localeCompare(b.dt || '99'));

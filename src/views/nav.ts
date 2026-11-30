@@ -7,7 +7,7 @@ import { el } from '../utils/dom';
 export type { Tab };
 
 export const TAB_TITLE: Record<Tab, string> = {
-  today: 'Today', dashboard: 'Dashboard', leads: 'Leads', pipeline: 'Pipeline', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team', settings: 'Company details',
+  today: 'Today', dashboard: 'Dashboard', leads: 'Leads', pipeline: 'Pipeline', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', tickets: 'Support', billing: 'Billing', masters: 'Masters', team: 'Team', settings: 'Company details',
 };
 
 let current: Tab = 'today';
@@ -19,7 +19,7 @@ export const onTabChange = (fn: (tab: Tab) => void): void => { listeners.push(fn
 const allowed = (): Tab[] => (session.user ? tabsOf(session.user) : ['today']);
 export const canOpen = (tab: Tab): boolean => allowed().includes(tab);
 
-const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'pipeline', 'clients'];
+const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'pipeline', 'clients', 'tickets', 'billing'];
 export const mobileTabs = (tabs: Tab[]): Tab[] => MOBILE_ORDER.filter((t) => tabs.includes(t)).slice(0, 5);
 
 /** Hide every navigation button the signed-in role can't use. */
