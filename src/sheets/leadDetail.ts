@@ -129,6 +129,13 @@ export const openDetail = (id: string): void => {
   openSheet('detOv');
 };
 
+/** Open a lead with the "Why did they say no?" box showing (moving a card to Lost on the board). */
+export const openReject = (id: string): void => {
+  openDetail(id);
+  const box = document.getElementById('box-rej');
+  if (box) { show('box-rej', true); window.setTimeout(() => box.scrollIntoView({ block: 'nearest' }), 320); }
+};
+
 /** Re-render the open detail sheet when live data changes. */
 export const refreshDetail = (): void => {
   if (state.openLeadId && el('detOv').classList.contains('open')) renderDetail(state.openLeadId);

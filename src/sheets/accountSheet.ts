@@ -23,6 +23,7 @@ export const fillAccount = (): void => {
   show('ac-clients', clientsHidden, 'flex');
   show('ac-team', tabs.includes('team'), 'flex');
   show('ac-masters', tabs.includes('masters'), 'flex');
+  show('ac-settings', tabs.includes('settings'), 'flex');
   el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters') && !clientsHidden;
 };
 
@@ -41,6 +42,7 @@ on({
   goTeam: () => { closeSheet('acctOv'); go('team'); },
   goClients: () => { closeSheet('acctOv'); go('clients'); },
   goMasters: () => { closeSheet('acctOv'); go('masters'); },
+  goSettings: () => { closeSheet('acctOv'); go('settings'); },
   changePass: async (b) => {
     const cur = input('ac-cur').value;
     const next = input('ac-new').value;
