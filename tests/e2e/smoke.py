@@ -229,6 +229,11 @@ with sync_playwright() as p:
     check('owner: sees delete', 'Delete lead' in o.inner_text('#d-body'))
     check('owner: sees who it is assigned to', 'Assigned to' in o.inner_text('#d-body'))
     check('owner: Company details and Import', vis(o, '.sb-item[data-arg=settings]') and vis(o, '[data-action=openImport]'))
+    o.keyboard.press('Escape'); o.wait_for_timeout(300)
+    o.keyboard.press('c'); o.wait_for_timeout(300)
+    check('owner: amount from the private deals copy', '₹25,000' in o.inner_text('#l-won'))
+    o.click('#l-won .lead-row:has-text("Vipul")'); o.wait_for_timeout(400)
+    check('owner: phone from the private contacts copy', '9427788990' in o.inner_text('#d-body'))
     o.context.close()
 
     sp = as_role('u-sales')

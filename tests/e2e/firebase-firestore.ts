@@ -20,9 +20,12 @@ const db: Record<string, Record<string, Doc>> = {
     b: { name: 'Vibhorbhai', co: 'Aarvi Group', ph: '9825572748', accountant: 'Hardik', curSw: 'Equal', biz: 'Rapier', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(-2), assignedTo: S, createdAt: NOW - 5 * DAY, touchedAt: NOW - 3 * DAY, act: [] },
     c: { name: 'Satishbhai', co: 'Anjanisuta Creation', ph: '9825111133', accountant: 'Vicky', biz: 'Airjet', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(0), assignedTo: O, createdAt: NOW - 9 * DAY, touchedAt: NOW - 9 * DAY, act: [] },
     d: { name: 'Jitubhai', co: 'ARJ Group', ph: '9227121322', accountant: 'Ankit', curSw: 'Syspro + Empire', biz: 'Rapier', src: 'Exhibition', st: 'given', givenAt: NOW - 2 * DAY, fu: day(2), assignedTo: O, createdAt: NOW - 12 * DAY, touchedAt: NOW - 2 * DAY, act: [] },
-    e: { name: 'Vipul Mehta', co: 'Mehta Jari', ph: '9427788990', src: 'Reference', st: 'closed', pay: 'cash', amt: 25000, cd: day(-345), assignedTo: O, createdAt: NOW - 400 * DAY, act: [] },
+    // Already split: phone and money live in contacts/ and deals/ (the others are moved on the owner's first load).
+    e: { name: 'Vipul Mehta', co: 'Mehta Jari', src: 'Reference', st: 'closed', cd: day(-345), assignedTo: O, createdAt: NOW - 400 * DAY, act: [] },
     f: { name: 'Raj Gupta', co: 'Gupta Yarns', ph: '9822222222', src: 'Cold call', st: 'rejected', rejectReason: 'Too expensive', lostAt: NOW - 2 * DAY, createdAt: NOW - 6 * DAY, act: [] },
   },
+  contacts: { e: { ph: '9427788990', assignedTo: O, demoBy: null, st: 'closed', refUid: null } },
+  deals: { e: { pay: 'cash', amt: 25000, assignedTo: O, demoBy: null, st: 'closed', refUid: null } },
   masters: {},
   users: {
     [O]: { name: 'Rushi Kamble', loginId: 'rushi', role: 'owner', active: true },
@@ -48,13 +51,17 @@ const emit = (c: string) => {
 };
 const asQuery = (x: string | Query): Query => (typeof x === 'string' ? { c: x } : x);
 
+const DELETE = { __delete: true };
 const apply = (c: string, id: string, data: Doc) => {
-  const d = db[c][id];
+  const d = ((db[c] ||= {})[id] ||= {});
   Object.entries(data).forEach(([k, v]) => {
     const u = v as { __union?: unknown } | null;
-    d[k] = u && typeof u === 'object' && '__union' in u ? [...((d[k] as unknown[]) || []), u.__union] : v;
+    if (v === DELETE) delete d[k];
+    else d[k] = u && typeof u === 'object' && '__union' in u ? [...((d[k] as unknown[]) || []), structuredClone(u.__union)] : structuredClone(v);
   });
 };
+export const deleteField = () => DELETE;
+type Ref = [string, string] & { id: string };
 
 export const getFirestore = (): object => ({});
 export const initializeFirestore = (): object => ({});
@@ -62,8 +69,10 @@ export const persistentLocalCache = (o?: unknown): unknown => o;
 export const persistentMultipleTabManager = (): object => ({});
 export const collection = (_db: unknown, name: string): string => name;
 /** doc(db, 'leads', id), or doc(collection(db, 'leads')) for a new id. */
-export const doc = (a: unknown, c?: string, id?: string): [string, string] =>
-  (c === undefined ? [a as string, `n${++counter}`] : [c, id as string]);
+export const doc = (a: unknown, c?: string, id?: string): Ref => {
+  const [col, key] = c === undefined ? [a as string, `n${++counter}`] : [c, id as string];
+  return Object.assign([col, key] as [string, string], { id: key });
+};
 export const where = (field: string, _op: string, value: unknown): Where => ({ field, value });
 export const query = (c: string, w?: Where): Query => ({ c, w });
 export const arrayUnion = (x: unknown) => ({ __union: x });
@@ -83,7 +92,10 @@ export const onSnapshot = (q: string | Query | [string, string], fn: (s: never) 
   setTimeout(() => (fn as (s: Snap) => void)(snapOf(qq)), 5);
 };
 export const getDoc = async (ref: [string, string]): Promise<DocSnap> => docSnap(ref);
-export const setDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { (db[c] ||= {})[id] = structuredClone(data); emit(c); };
+export const setDoc = async ([c, id]: [string, string], data: Doc, o?: { merge?: boolean }): Promise<void> => {
+  if (o?.merge) apply(c, id, data); else (db[c] ||= {})[id] = structuredClone(data);
+  emit(c);
+};
 export const addDoc = async (c: string, data: Doc): Promise<void> => { db[c][`n${++counter}`] = structuredClone(data); emit(c); };
 export const updateDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { apply(c, id, data); emit(c); };
 export const deleteDoc = async ([c, id]: [string, string]): Promise<void> => { delete db[c][id]; emit(c); };
@@ -91,7 +103,11 @@ export const writeBatch = () => {
   const ops: (() => void)[] = [];
   const touched = new Set<string>();
   return {
-    set: ([c, id]: [string, string], data: Doc) => { ops.push(() => { (db[c] ||= {})[id] = structuredClone(data); }); touched.add(c); },
+    set: ([c, id]: [string, string], data: Doc, o?: { merge?: boolean }) => {
+      ops.push(() => { if (o?.merge) apply(c, id, data); else (db[c] ||= {})[id] = structuredClone(data); });
+      touched.add(c);
+    },
+    delete: ([c, id]: [string, string]) => { ops.push(() => { delete db[c]?.[id]; }); touched.add(c); },
     update: ([c, id]: [string, string], data: Doc) => { ops.push(() => apply(c, id, data)); touched.add(c); },
     commit: async () => { ops.forEach((o) => o()); touched.forEach(emit); },
   };
