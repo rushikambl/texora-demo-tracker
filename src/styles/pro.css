@@ -180,3 +180,30 @@ body.bulk-on .fab{display:none}
 body.role-owner .bulk .owner-only{align-items:center;justify-content:center}
 @media (min-width:1024px){ #f-sort{display:none} }
 body.role-partner .filter-bar,body.role-partner .filters,body.role-partner .lead-thead .sel,body.role-partner .lr .sel{display:none!important}
+
+/* ---------- Phones ---------- */
+.filter-bar{display:flex;gap:8px}
+.filter-bar #filter-toggle{flex:1}
+.sel-toggle{flex:0 0 auto;width:auto!important;justify-content:center!important}
+body.selecting .lr .sel{display:flex}
+body.selecting .lr .lead-row{padding-left:4px}
+body:not(.is-mgr):not(.role-sales):not(.role-demo) .sel-toggle{display:none}
+.tab[hidden]{display:none!important}
+@media (max-width:1023px){
+  .rp-actions{width:100%;margin-left:0}
+  .rp-actions .btn-sm{flex:1}
+  .rp-f{flex:1 1 140px}
+  .rp-f select{width:100%}
+  .rp-custom{flex:1 1 100%}
+  .rp-custom label{flex:1}
+  .rp-custom input{width:100%}
+  .bulk{left:12px;right:12px;transform:none;max-width:none}
+  .bulk select{flex:1 1 40%;min-width:0}
+  body.bulk-on .tabs{visibility:hidden}
+  .bulk{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:1023px){
+  .bulk-n{order:-2;flex:1}
+  .bulk [data-action=bulkClear]{order:-1}
+  .bulk>*:not(.bulk-n):not([data-action=bulkClear]){flex:1 1 auto}
+}

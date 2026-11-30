@@ -57,7 +57,7 @@
 .day-head.today{color:var(--ink)}.day-head.over{color:var(--red)}
 
 /* nav */
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px))}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:60;display:grid;grid-template-columns:repeat(var(--tab-count,5),1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px))}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:none;background:none;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);position:relative}
 .tab svg{width:22px;height:22px}
 .tab.active{color:var(--blue)}
