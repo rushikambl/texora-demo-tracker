@@ -213,3 +213,4 @@ a.btn-sm{display:inline-flex;align-items:center;justify-content:center;text-deco
 .btn-primary.btn-red{background:#B93833}
 .btn-primary.btn-red:hover{background:#9E302B}
 .btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.cl-off .firm-row{opacity:.6}
