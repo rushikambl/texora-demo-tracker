@@ -4,13 +4,16 @@ import {
   signInWithEmailAndPassword, signOut, updatePassword, type User,
 } from 'firebase/auth';
 import {
-  addDoc, arrayUnion, collection, deleteDoc, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
-  persistentMultipleTabManager, query, setDoc, updateDoc, where, writeBatch, type FirestoreError, type Query,
+  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
+  persistentMultipleTabManager, query, setDoc, updateDoc, where, writeBatch, type FirestoreError, type Query, type WriteBatch,
 } from 'firebase/firestore';
 import { firebaseConfig } from '../config';
+import { masterId } from '../domain/masters';
+import { inlinePrivate, readsContacts, readsDeals, splitWrite, type Side } from '../domain/privacy';
 import { loginEmail, writableFields } from '../domain/roles';
 import { normalizeSettings, type Settings } from '../domain/settings';
 import { session } from '../session';
+import { findLead } from '../state';
 import type { Activity, AppUser, Lead, LeadData, Master, Role } from '../types';
 
 const app = initializeApp(firebaseConfig);
@@ -20,6 +23,8 @@ const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 const LEADS = 'leads';
+const CONTACTS = 'contacts';
+const DEALS = 'deals';
 const MASTERS = 'masters';
 const USERS = 'users';
 const OWNER_DOC = doc(db, 'meta', 'owner');
@@ -90,9 +95,9 @@ export const updateTeammate = async (uid: string, data: Partial<Omit<AppUser, 'u
 
 /* ---------- Live data ---------- */
 
-/** Each role reads only what the database rules let it read, so the query must match those rules. */
-const leadsQuery = (u: AppUser): Query => {
-  const c = collection(db, LEADS);
+/** Each role reads only what the database rules let it read, so every query must match those rules. */
+const scoped = (name: string, u: AppUser): Query => {
+  const c = collection(db, name);
   switch (u.role) {
     case 'sales': return query(c, where('assignedTo', '==', u.uid));
     case 'demo': return query(c, where('demoBy', '==', u.uid));
@@ -102,8 +107,32 @@ const leadsQuery = (u: AppUser): Query => {
   }
 };
 
-export const watchLeads = (u: AppUser, onData: (leads: Lead[]) => void, onError: ErrorFn): void => {
-  onSnapshot(leadsQuery(u), (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as LeadData) }))), onError);
+export interface LeadParts {
+  leads: Lead[];
+  contacts: Map<string, Side>;
+  deals: Map<string, Side>;
+}
+
+/**
+ * Live leads plus the private copies (phone and email, money) this role may read. Calls back with all three
+ * every time any of them changes; until a copy's first answer arrives, its map is empty.
+ */
+export const watchLeads = (u: AppUser, onData: (p: LeadParts) => void, onError: ErrorFn): void => {
+  const parts: LeadParts = { leads: [], contacts: new Map(), deals: new Map() };
+  let leadsIn = false;
+  const emit = () => { if (leadsIn) onData(parts); };
+  const side = (name: string, into: Map<string, Side>) => onSnapshot(scoped(name, u), (snap) => {
+    into.clear();
+    snap.docs.forEach((d) => into.set(d.id, d.data()));
+    emit();
+  }, onError);
+  if (readsContacts(u.role)) side(CONTACTS, parts.contacts);
+  if (readsDeals(u.role)) side(DEALS, parts.deals);
+  onSnapshot(scoped(LEADS, u), (snap) => {
+    parts.leads = snap.docs.map((d) => ({ id: d.id, ...(d.data() as LeadData) }));
+    leadsIn = true;
+    emit();
+  }, onError);
 };
 
 export const watchMasters = (onData: (m: Master[]) => void, onError: ErrorFn): void => {
@@ -129,43 +158,79 @@ export const saveSettings = async (s: Settings): Promise<void> => {
 
 const stamp = (entry: Activity): Activity => ({ ...entry, by: session.user?.name || '' });
 
+/** Queue one lead write: the lead itself plus its private copies when the write touches them. */
+const queueLead = (batch: WriteBatch, id: string, patch: Partial<LeadData>, before: Partial<LeadData> | undefined, extra: Record<string, unknown> = {}): void => {
+  const parts = splitWrite(patch, { ...before, ...patch });
+  const leadRef = doc(db, LEADS, id);
+  if (before) batch.update(leadRef, { ...parts.lead, ...extra });
+  else batch.set(leadRef, { ...parts.lead, ...extra });
+  if (parts.contact) batch.set(doc(db, CONTACTS, id), parts.contact, { merge: true });
+  if (parts.deal) batch.set(doc(db, DEALS, id), parts.deal, { merge: true });
+};
+
 export const createLead = async (data: LeadData): Promise<void> => {
-  await addDoc(collection(db, LEADS), { ...data, act: (data.act || []).map(stamp) });
+  const batch = writeBatch(db);
+  queueLead(batch, doc(collection(db, LEADS)).id, data, undefined, { act: (data.act || []).map(stamp) });
+  await batch.commit();
 };
 
 /** Update a lead, mark it as touched, and optionally append one activity entry signed with the user's name. */
 export const updateLead = async (id: string, data: Partial<LeadData>, entry?: Activity): Promise<void> => {
   const allowed = session.user ? writableFields(session.user.role, data as Record<string, unknown>) : data;
-  const patch: Record<string, unknown> = { ...allowed, touchedAt: Date.now() };
-  if (entry) patch.act = arrayUnion(stamp(entry));
-  await updateDoc(doc(db, LEADS, id), patch);
+  const extra: Record<string, unknown> = { touchedAt: Date.now() };
+  if (entry) extra.act = arrayUnion(stamp(entry));
+  const batch = writeBatch(db);
+  queueLead(batch, id, allowed, findLead(id) || {}, extra);
+  await batch.commit();
 };
 
 /** Owner/Admin housekeeping writes that should not count as touching the lead. */
 export const patchLeads = async (patches: { id: string; data: Partial<LeadData> }[]): Promise<void> => {
-  for (let i = 0; i < patches.length; i += 400) {
+  // Each lead can take three writes; a batch holds at most 500.
+  for (let i = 0; i < patches.length; i += 150) {
     const batch = writeBatch(db);
-    patches.slice(i, i + 400).forEach((p) => batch.update(doc(db, LEADS, p.id), p.data));
+    patches.slice(i, i + 150).forEach((p) => queueLead(batch, p.id, p.data, findLead(p.id) || {}));
     await batch.commit();
   }
 };
 
 /** Add many leads at once, in batches the database accepts. Reports progress after each batch. */
 export const importLeads = async (leads: LeadData[], onProgress?: (done: number) => void): Promise<void> => {
-  for (let i = 0; i < leads.length; i += 400) {
+  for (let i = 0; i < leads.length; i += 150) {
     const batch = writeBatch(db);
-    leads.slice(i, i + 400).forEach((l) => batch.set(doc(collection(db, LEADS)), { ...l, act: (l.act || []).map(stamp) }));
+    leads.slice(i, i + 150).forEach((l) => queueLead(batch, doc(collection(db, LEADS)).id, l, undefined, { act: (l.act || []).map(stamp) }));
     await batch.commit();
-    onProgress?.(Math.min(leads.length, i + 400));
+    onProgress?.(Math.min(leads.length, i + 150));
   }
 };
 
+/**
+ * Leads saved before phone and money moved to their own documents still carry them inline, where every role
+ * that reads the lead can see them. Owner/Admin move them across once; safe to run again.
+ */
+export const movePrivateFields = async (leads: Lead[]): Promise<number> => {
+  const todo = leads.filter((l) => inlinePrivate(l).length);
+  for (let i = 0; i < todo.length; i += 150) {
+    const batch = writeBatch(db);
+    todo.slice(i, i + 150).forEach((l) => {
+      const parts = splitWrite({ ph: l.ph, email: l.email, val: l.val, amt: l.amt, pay: l.pay, st: l.st }, l);
+      if (parts.contact) batch.set(doc(db, CONTACTS, l.id), parts.contact, { merge: true });
+      if (parts.deal) batch.set(doc(db, DEALS, l.id), parts.deal, { merge: true });
+      batch.update(doc(db, LEADS, l.id), Object.fromEntries(inlinePrivate(l).map((k) => [k, deleteField()])));
+    });
+    await batch.commit();
+  }
+  return todo.length;
+};
+
 export const removeLead = async (id: string): Promise<void> => {
-  await deleteDoc(doc(db, LEADS, id));
+  const batch = writeBatch(db);
+  [LEADS, CONTACTS, DEALS].forEach((c) => batch.delete(doc(db, c, id)));
+  await batch.commit();
 };
 
 export const createMaster = async (m: Omit<Master, 'id'>): Promise<void> => {
-  await addDoc(collection(db, MASTERS), { ...m, createdAt: Date.now() });
+  await setDoc(doc(db, MASTERS, masterId(m.t, m.name)), { ...m, createdAt: Date.now() }, { merge: true });
 };
 
 export const updateMaster = async (id: string, data: Partial<Master>): Promise<void> => {
