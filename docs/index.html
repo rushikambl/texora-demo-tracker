@@ -14,9 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="Texora Leads">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
-  <script type="module" crossorigin src="./assets/index-Dpuu5iuH.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DmIm5QQv.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <script type="module" crossorigin src="./assets/index-CXKLEGgJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CjRf6KUb.css">
 </head>
 <body class="booting">
 <div class="auth" id="auth" role="main" aria-labelledby="auth-title">
@@ -43,7 +43,8 @@
       <button type="button" class="sb-item" data-action="go" data-arg="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span>Leads</span><span class="sb-badge" id="sb-b-leads"></span><kbd class="kb">L</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Agenda</span><span class="sb-badge" id="sb-b-agenda"></span><kbd class="kb">A</kbd></button>
     <div class="sb-grp">Insights</div>
-      <button type="button" class="sb-item" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span><span class="sb-badge" id="sb-b-reports"></span><kbd class="kb">R</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span><span class="sb-badge"></span><kbd class="kb">B</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Reports</span><span class="sb-badge" id="sb-b-reports"></span><kbd class="kb">R</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg><span>Clients</span><span class="sb-badge" id="sb-b-clients"></span><kbd class="kb">C</kbd></button>
     <div class="sb-grp">Setup</div>
       <button type="button" class="sb-item" data-action="go" data-arg="masters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/></svg><span>Masters</span><span class="sb-badge" id="sb-b-masters"></span><kbd class="kb">M</kbd></button>
@@ -63,7 +64,9 @@
       <div><span class="brand-lg">Texora</span><span class="brand-sm">Demo tracker</span></div>
     </div>
     <h1 class="pg-title desk-only" id="pg-title">Today</h1>
+    <button type="button" class="search-btn desk-only" data-action="openSearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search leads, pages, actions</span><kbd class="kb">Ctrl K</kbd></button>
     <div class="hdr-btns">
+      <button class="icon-btn mob-only" data-action="openSearch" aria-label="Search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       <div class="fb-status"><div class="fb-dot" id="fb-dot"></div><span id="fb-label">Connecting…</span></div>
       <button class="icon-btn desk-only" data-action="showShortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
@@ -144,8 +147,9 @@
       </select>
     </div>
     </div>
-    <div class="lead-thead desk-only" aria-hidden="true"><span></span><span>Lead</span><span>Accountant</span><span>Current software</span><span>Referred by</span><span class="r">Status / next action</span></div>
+    <div class="lead-thead desk-only"><label class="sel"><input type="checkbox" id="sel-all" data-change="selectAll" aria-label="Select all leads shown"></label><div class="th-grid"><span></span><button type="button" data-action="sortLeads" data-arg="name">Lead</button><button type="button" data-action="sortLeads" data-arg="acc">Accountant</button><button type="button" data-action="sortLeads" data-arg="cursw">Current software</button><button type="button" data-action="sortLeads" data-arg="ref">Referred by</button><button type="button" class="r" data-action="sortLeads" data-arg="next">Status / next action</button></div></div>
     <div class="lead-list table-mode" id="l-leads"></div>
+    <div class="list-foot" id="leads-foot"></div>
   </section>
 
   <!-- AGENDA -->
@@ -154,26 +158,53 @@
     <div id="agenda"></div>
   </section>
 
+  <!-- DASHBOARD -->
+  <section id="p-dashboard" class="panel" aria-label="Dashboard">
+    <div class="page-tools">
+      <div class="chip-row" id="dash-periods" role="group" aria-label="Dashboard period">
+        <button class="chip active" data-action="dashPeriod" data-arg="month">This month</button>
+        <button class="chip" data-action="dashPeriod" data-arg="last">Last month</button>
+        <button class="chip" data-action="dashPeriod" data-arg="quarter">This quarter</button>
+        <button class="chip" data-action="dashPeriod" data-arg="fy">This financial year</button>
+      </div>
+    </div>
+    <div class="kpis" id="dash-kpis"></div>
+    <div class="dash-grid">
+      <article class="card card-wide"><header class="card-h"><h3>Leads and deals</h3><span>Last 6 months</span></header><div class="card-b" id="dash-trend"></div></article>
+      <article class="card"><header class="card-h"><h3>Funnel</h3><span>Leads added in the period</span></header><div class="card-b" id="dash-funnel"></div></article>
+      <article class="card" id="dash-team-card"><header class="card-h"><h3>Team leaderboard</h3><span>Deals won in the period</span></header><div class="card-b" id="dash-team"></div></article>
+      <article class="card"><header class="card-h"><h3>Lead sources</h3><span>Leads added</span></header><div class="card-b" id="dash-sources"></div></article>
+      <article class="card"><header class="card-h"><h3>Why leads say no</h3><span>Lost in the period</span></header><div class="card-b" id="dash-lost"></div></article>
+    </div>
+  </section>
+
   <!-- REPORTS -->
   <section id="p-reports" class="panel" aria-label="Reports">
-    <div class="chip-row mt-12" id="period-chips" role="group" aria-label="Report period">
-      <button class="chip active" data-p="month" data-action="setPeriod" data-arg="month">This month</button>
-      <button class="chip" data-p="last" data-action="setPeriod" data-arg="last">Last month</button>
-      <button class="chip" data-p="90" data-action="setPeriod" data-arg="90">Last 90 days</button>
-      <button class="chip" data-p="all" data-action="setPeriod" data-arg="all">All time</button>
+    <div id="rp-home">
+      <div class="page-tools rp-intro"><p><span id="rp-count"></span>. Open one to filter it, sort any column, export to Excel or print it as a PDF.</p>
+        <button type="button" class="btn-sm mob-only" data-action="go" data-arg="dashboard">Open dashboard</button></div>
+      <div id="rp-list"></div>
     </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="sec-label">Funnel <small>leads added in this period</small></div>
-    <div class="bars" id="funnel"></div>
-    <div class="sec-label">Lead sources</div>
-    <div id="sources"></div>
-    <div class="sec-label">Why leads say no</div>
-    <div class="bars" id="reasons"></div>
-    <div class="export export-only">
-      <button class="btn-ghost" data-action="exportCSV">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>
-        Export all leads (CSV)
-      </button>
+    <div id="rp-view" hidden>
+      <div class="rp-print-head" aria-hidden="true"><div class="rp-print-co">Texora Technologies</div><div id="rp-print-sub"></div><div id="rp-print-meta"></div></div>
+      <div class="rp-head">
+        <button type="button" class="btn-link" data-action="closeReport">All reports</button>
+        <h2 class="rp-title" id="rp-title"></h2>
+        <p class="rp-desc" id="rp-desc"></p>
+      </div>
+      <div class="rp-tools">
+        <label class="rp-f" id="rp-period-wrap"><span>Period</span><select id="rp-period" data-change="reportPeriod"></select></label>
+        <div class="rp-f rp-custom" id="rp-custom"><label><span>From</span><input type="date" id="rp-from" data-change="reportDates"></label><label><span>To</span><input type="date" id="rp-to" data-change="reportDates"></label></div>
+        <label class="rp-f" id="rp-owner-wrap"><span>Assigned to</span><select id="rp-owner" data-change="reportFilter"></select></label>
+        <label class="rp-f"><span>Source</span><select id="rp-source" data-change="reportFilter"></select></label>
+        <div class="rp-actions">
+          <button type="button" class="btn-sm export-only" data-action="exportReport">Export to Excel</button>
+          <button type="button" class="btn-sm" data-action="printReport">Print / PDF</button>
+        </div>
+      </div>
+      <div class="rp-meta" id="rp-meta" role="status"></div>
+      <div class="rp-table" id="rp-table"></div>
+      <p class="rp-note" id="rp-note"></p>
     </div>
   </section>
 
@@ -212,6 +243,15 @@
   <button class="tab" data-tab="reports" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
   <button class="tab" data-tab="clients" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg>Clients</button>
 </nav>
+
+<div class="bulk" id="bulk" hidden role="region" aria-label="Bulk actions">
+  <span class="bulk-n" id="bulk-n"></span>
+  <select id="bulk-as" class="mgr-only" data-change="bulkAssign" aria-label="Assign selected leads to"></select>
+  <select id="bulk-st" data-change="bulkStage" aria-label="Move selected leads to stage"></select>
+  <button type="button" class="btn-sm export-only" data-action="bulkExport">Export</button>
+  <button type="button" class="btn-sm btn-sm-danger owner-only" data-action="bulkDelete">Delete</button>
+  <button type="button" class="btn-sm" data-action="bulkClear">Clear</button>
+</div>
 
 <button class="fab" id="fab" data-action="openForm" aria-label="Add new lead">
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New lead
@@ -403,6 +443,15 @@
     <div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" autocomplete="new-password" aria-describedby="ac-err"><div class="err" id="ac-err"></div></div>
     <button class="btn-ghost" data-action="changePass">Change password</button>
     <button class="btn-danger" data-action="signOut">Sign out</button>
+  </div>
+</div>
+
+<!-- SEARCH EVERYTHING (Ctrl+K) -->
+<div class="overlay cmd-ov" id="cmdOv">
+  <div class="sheet cmd" role="dialog" aria-modal="true" aria-label="Search" tabindex="-1">
+    <div class="cmd-in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="cmd-q" type="search" placeholder="Search leads, pages and actions" aria-label="Search leads, pages and actions" autocomplete="off" data-input="cmdSearch" aria-controls="cmd-list"><kbd class="kb">Esc</kbd></div>
+    <div class="cmd-list" id="cmd-list" role="listbox" aria-label="Results"></div>
   </div>
 </div>
 
