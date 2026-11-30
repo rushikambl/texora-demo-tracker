@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addYears, byUrgency, filterCounts, firmOps, inFilter, leadsByFirm, licenceDates, licenceError, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
+import { addYears, byUrgency, demoEnd, filterCounts, firmOps, inFilter, leadsByFirm, licenceDates, licenceError, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
 import type { Lead } from '../src/types';
 
 const f = (o: Partial<Firm>): Firm => ({ firm_code: '1', firm_name: 'A', status: 'Active', plan: 'demo', days_left: 10, ...o });
@@ -14,7 +14,11 @@ describe('Texora clients', () => {
       f({ firm_code: 'e', plan: 'live', days_left: null }),
     ];
     const n = filterCounts(firms);
-    expect(n).toEqual({ all: 5, demo: 1, ending: 2, live: 3, renewal: 1, locked: 1 });
+    expect(n).toEqual({ all: 5, demo: 1, ending: 1, over: 0, live: 3, renewal: 1, locked: 1 });
+    // A demo that ran out is "Demo over", not "On demo" or "Demo ending".
+    const over = f({ days_left: -2 });
+    expect([inFilter(over, 'demo'), inFilter(over, 'ending'), inFilter(over, 'over')]).toEqual([false, false, true]);
+    expect(demoEnd(f({ demo_start: '2026-11-12', demo_days: 20 }))).toBe('2026-12-02');
     expect(inFilter(firms[1], 'demo')).toBe(false);
   });
 
