@@ -1,7 +1,7 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword, EmailAuthProvider, getAuth, onAuthStateChanged, reauthenticateWithCredential,
-  signInWithEmailAndPassword, signOut, updatePassword, type User,
+  browserLocalPersistence, createUserWithEmailAndPassword, EmailAuthProvider, getAuth, indexedDBLocalPersistence,
+  initializeAuth, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updatePassword, type User,
 } from 'firebase/auth';
 import {
   arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
@@ -17,7 +17,9 @@ import { findLead } from '../state';
 import type { Activity, AppUser, Lead, LeadData, Master, Role } from '../types';
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// Login ID and password only. getAuth() would also load Google's sign-in popup scripts and a hidden frame on
+// every app open, one after another, which costs seconds on mobile data before anything can load.
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 // Offline cache: the installed app opens with the last known data and syncs changes when back online.
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
