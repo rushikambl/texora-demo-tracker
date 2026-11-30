@@ -25,8 +25,8 @@ export const renderTeam = (): void => {
   html('l-team', people.length ? people.map((u) => {
     const editable = mine.includes(u.role);
     const n = leadCount(u);
-    const sub = [`ID: ${u.loginId}`, u.role === 'partner' && u.refName ? `Leads from ${u.refName}` : '', n ? `${n} lead${n === 1 ? '' : 's'}` : '']
-      .filter(Boolean).join(', ');
+    const noun = u.role === 'partner' ? 'referred lead' : 'lead';
+    const sub = [`ID: ${u.loginId}`, n ? `${n} ${noun}${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
     const inner = `<span class="av" aria-hidden="true">${esc(initials(u.name))}</span>
       <span class="lead-info"><span class="lead-name">${esc(u.name)}${u.uid === me().uid ? ' <span class="muted">(you)</span>' : ''}</span><span class="lead-sub">${esc(sub)}</span></span>
       <span class="lead-right"><span class="role-tag r-${u.role}">${ROLES[u.role].label}</span>${u.active ? '' : '<span class="lead-meta over">Deactivated</span>'}</span>`;
