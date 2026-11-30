@@ -1,3 +1,4 @@
+import { fillTexoraLine, texoraSection } from './texoraSheet';
 import { COMPANY } from '../config';
 import { removeLead, updateLead } from '../data/firebase';
 import { activity, hasDemo, isActive, maintenanceDate, maintenanceDays, REJECT_REASONS } from '../domain/leads';
@@ -102,6 +103,7 @@ export const renderDetail = (id: string): void => {
     ${row('Added', l.createdAt ? ago(l.createdAt) : '—')}
   </div>
   ${md != null && md <= 30 && editable ? `<button type="button" class="btn-ghost" data-action="maintDone" data-arg="${lid}">Mark maintenance done</button>` : ''}
+  ${texoraSection(l, u)}
   <div class="sec-label flush">Activity <small>${timeline.length}</small></div>
   <div class="tl">
     ${editable ? `<div class="tl-add"><input id="d-note" type="text" placeholder="Add a note" aria-label="Add a note" data-enter="addNote" data-arg="${lid}"><button type="button" class="btn-sm" data-action="addNote" data-arg="${lid}">Add</button></div>` : ''}
@@ -121,6 +123,7 @@ export const renderDetail = (id: string): void => {
     <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="del">Keep lead</button><button type="button" class="btn-primary btn-red" data-action="del" data-arg="${lid}">Delete lead</button></div>
   </div>
   ${can(u.role, 'deleteLead') ? '<button type="button" class="btn-ghost btn-quiet" data-action="showBox" data-arg="del">Delete lead</button>' : ''}`);
+  void fillTexoraLine();
 };
 
 export const openDetail = (id: string): void => {
