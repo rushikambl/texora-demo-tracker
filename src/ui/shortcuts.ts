@@ -8,16 +8,16 @@ import { canOpen, currentTab, go, type Tab } from '../views/nav';
 import { el, html } from '../utils/dom';
 
 /** Same scheme as TradeJournal: one letter per page, N for new, ? for this list, Esc to close. */
-const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team' };
-const PERIOD_KEYS: Record<string, string> = { '1': 'month', '2': 'last', '9': '90', '0': 'all' };
+const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team', b: 'dashboard' };
+const PERIOD_KEYS: Record<string, string> = { '1': 'month', '2': 'last', '3': 'quarter', '4': 'fy' };
 
 const SHORTCUTS: [string[], string][] = [
   [['N'], 'New lead'],
   [['/'], 'Search leads'],
-  [['D'], 'Today'], [['L'], 'Leads'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'], [['T'], 'Team'],
+  [['D'], 'Today'], [['B'], 'Dashboard'], [['L'], 'Leads'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'], [['T'], 'Team'],
   [['J'], 'Next lead in list'], [['K'], 'Previous lead in list'], [['Enter'], 'Open selected lead'],
   [['E'], 'Edit lead (in lead details)'], [['G'], 'Log a call (in lead details)'], [['U'], 'Update status (in lead details)'],
-  [['1'], 'Reports: this month'], [['2'], 'Reports: last month'], [['9'], 'Reports: last 90 days'], [['0'], 'Reports: all time'],
+  [['1'], 'Dashboard: this month'], [['2'], 'Dashboard: last month'], [['3'], 'Dashboard: this quarter'], [['4'], 'Dashboard: this financial year'],
   [['?'], 'This list'], [['Esc'], 'Close'],
 ];
 
@@ -68,9 +68,9 @@ export const startShortcuts = (): void => {
     else if (k === 'j') { e.preventDefault(); moveSelection(1); }
     else if (k === 'k') { e.preventDefault(); moveSelection(-1); }
     else if (PAGE_KEYS[k] && canOpen(PAGE_KEYS[k])) { e.preventDefault(); go(PAGE_KEYS[k]); }
-    else if (currentTab() === 'reports' && PERIOD_KEYS[e.key]) {
+    else if (currentTab() === 'dashboard' && PERIOD_KEYS[e.key]) {
       e.preventDefault();
-      document.querySelector<HTMLElement>(`[data-action=setPeriod][data-arg="${PERIOD_KEYS[e.key]}"]`)?.click();
+      document.querySelector<HTMLElement>(`[data-action=dashPeriod][data-arg="${PERIOD_KEYS[e.key]}"]`)?.click();
     }
   });
   on({ showShortcuts: () => { closeSheet('kbOv'); showShortcuts(); } });
