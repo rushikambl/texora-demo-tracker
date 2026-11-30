@@ -6,11 +6,14 @@ import type { CustomRole, Role } from '../src/types';
 const ROLES: Role[] = ['owner', 'admin', 'sales', 'demo', 'support', 'partner', 'viewer'];
 
 describe('custom roles', () => {
-  it('keeps every built-in role exactly as before when no custom role is given', () => {
+  it('keeps every built-in page, adding only the client-care pages its defaults allow', () => {
     ROLES.forEach((role) => {
-      expect(tabsOf({ role, mods: null })).toEqual(expect.arrayContaining(tabsFor(role)));
-      expect(tabsOf({ role, mods: null }).length).toBe(tabsFor(role).length);
+      const tabs = tabsOf({ role, mods: null });
+      expect(tabs).toEqual(expect.arrayContaining(tabsFor(role)));
+      tabs.filter((t) => !tabsFor(role).includes(t)).forEach((t) => expect(['clients', 'tickets', 'billing']).toContain(t));
     });
+    expect(tabsOf({ role: 'sales', mods: null })).not.toContain('tickets');
+    expect(tabsOf({ role: 'support', mods: null })).toEqual(expect.arrayContaining(['tickets', 'billing']));
   });
 
   it('gives the owner everything, whatever the profile says', () => {
