@@ -72,14 +72,6 @@ export const changeFirm = async (code: string, op: 'extend' | 'lock' | 'unlock' 
   return r.firm;
 };
 
-/** Delete a firm on the Texora server. Its database is backed up there first; returns the backup file name. */
-export const deleteFirm = async (code: string, confirm: string): Promise<string> => {
-  const r = await bridge<{ backup: string }>('delete', { code, confirm });
-  forgetFirm(code);
-  if (firmsCache) firmsCache.firms = firmsCache.firms.filter((f) => f.firm_code !== code);
-  return r.backup;
-};
-
 /** A support ticket raised from the Help & Support screen of the Texora app. */
 export interface Ticket {
   id: number;

@@ -155,6 +155,8 @@ export const saveTicketMeta = async (id: string, data: { assignee?: string | nul
 
 export interface Account {
   manager?: string | null;
+  /** Hidden from the tracker's lists. The firm on the Texora server is not changed. */
+  inactive?: boolean;
   steps?: Partial<Record<string, number>>;
   notes?: { x: string; t: number; by: string }[];
 }
@@ -164,9 +166,10 @@ export const watchAccounts = (onData: (a: Map<string, Account>) => void, onError
 };
 
 /** Tick or untick an onboarding step (stored as the time it was done, or 0), change the manager, or add a note. */
-export const saveAccount = async (code: string, data: { manager?: string | null; step?: [string, boolean]; note?: string }): Promise<void> => {
+export const saveAccount = async (code: string, data: { manager?: string | null; inactive?: boolean; step?: [string, boolean]; note?: string }): Promise<void> => {
   const out: Record<string, unknown> = { updatedAt: Date.now(), updatedBy: session.user?.uid || null };
   if (data.manager !== undefined) out.manager = data.manager;
+  if (data.inactive !== undefined) out.inactive = data.inactive;
   if (data.step) out.steps = { [data.step[0]]: data.step[1] ? Date.now() : 0 };
   if (data.note) out.notes = arrayUnion({ x: data.note, t: Date.now(), by: session.user?.name || '' });
   await setDoc(doc(db, 'accounts', code), out, { merge: true });
