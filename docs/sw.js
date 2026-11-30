@@ -21,15 +21,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
-        .catch(() => caches.match('./')),
-    );
+    // Newest page from the network, but on slow mobile data don't wait more than 2.5s: open the saved copy.
+    const network = fetch(req).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put('./', copy));
+      return res;
+    });
+    const slow = new Promise((resolve) => { setTimeout(() => caches.match('./').then((hit) => hit && resolve(hit)), 2500); });
+    event.respondWith(Promise.race([network, slow]).catch(() => caches.match('./')));
     return;
   }
 
