@@ -27,6 +27,13 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Company details for the report letterhead. Everyone signed in reads them; Owner and Admin edit them.
+    match /meta/settings {
+      allow read: if hasRole(['owner', 'admin', 'sales', 'demo', 'support', 'partner', 'viewer']);
+      allow create, update: if hasRole(['owner', 'admin']);
+      allow delete: if false;
+    }
+
     match /users/{userId} {
       allow read: if signedIn() && (userId == uid()
         || hasRole(['owner', 'admin', 'sales', 'demo', 'support', 'viewer']));

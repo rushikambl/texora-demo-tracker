@@ -39,6 +39,7 @@
     <div class="sb-grp">Work</div>
       <button type="button" class="sb-item" data-action="go" data-arg="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span><span class="sb-badge" id="sb-b-today"></span><kbd class="kb">D</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span>Leads</span><span class="sb-badge" id="sb-b-leads"></span><kbd class="kb">L</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg><span>Pipeline</span><span class="sb-badge"></span><kbd class="kb">P</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Agenda</span><span class="sb-badge" id="sb-b-agenda"></span><kbd class="kb">A</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg><span>Clients</span><span class="sb-badge" id="sb-b-clients"></span><kbd class="kb">C</kbd></button>
     <div class="sb-grp">Insights</div>
@@ -47,6 +48,7 @@
     <div class="sb-grp">Setup</div>
       <button type="button" class="sb-item" data-action="go" data-arg="masters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/></svg><span>Masters</span><span class="sb-badge" id="sb-b-masters"></span><kbd class="kb">M</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Team</span><span class="sb-badge" id="sb-b-team"></span><kbd class="kb">T</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg><span>Company details</span><span class="sb-badge"></span><kbd class="kb">S</kbd></button>
   </nav>
   <div class="sb-foot">
     <button type="button" class="sb-me" data-action="openAccount"><span class="av" id="sb-av" aria-hidden="true"></span><span class="sb-me-t"><b id="sb-name"></b><small id="sb-role"></small></span></button>
@@ -116,6 +118,7 @@
 
   <!-- LEADS -->
   <section id="p-leads" class="panel" aria-label="Leads">
+    <div class="view-bar "><div class="seg view-seg" role="group" aria-label="Show leads as"><button type="button" data-action="go" data-arg="leads" aria-pressed="true">List</button><button type="button" data-action="go" data-arg="pipeline" aria-pressed="false">Board</button></div><button type="button" class="btn-sm import-only" data-action="openImport">Import from Excel</button></div>
     <div class="search-wrap">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input class="search-input" id="q" type="search" placeholder="Search" aria-label="Search leads" data-input="search">
@@ -145,6 +148,45 @@
     <div class="lead-thead desk-only"><label class="sel"><input type="checkbox" id="sel-all" data-change="selectAll" aria-label="Select all leads shown"></label><div class="th-grid"><span></span><button type="button" data-action="sortLeads" data-arg="name">Lead</button><button type="button" data-action="sortLeads" data-arg="acc">Accountant</button><button type="button" data-action="sortLeads" data-arg="cursw">Current software</button><button type="button" data-action="sortLeads" data-arg="ref">Referred by</button><button type="button" class="r" data-action="sortLeads" data-arg="next">Status / next action</button></div></div>
     <div class="lead-list table-mode" id="l-leads"></div>
     <div class="list-foot" id="leads-foot"></div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="p-pipeline" class="panel" aria-label="Pipeline">
+    <div class="view-bar"><div class="seg view-seg" role="group" aria-label="Show leads as"><button type="button" data-action="go" data-arg="leads" aria-pressed="false">List</button><button type="button" data-action="go" data-arg="pipeline" aria-pressed="true">Board</button></div><span class="pl-sum" id="pl-sum" role="status"></span></div>
+    <div class="pl-tools">
+      <div class="search-wrap pl-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="pl-q" type="search" placeholder="Find a card" aria-label="Find a lead on the board" data-input="pipeSearch"></div>
+      <div class="pl-f" id="pl-owner-wrap"><select id="pl-owner" aria-label="Assigned to" data-change="renderPipeline"></select></div>
+      <p class="pl-hint">Drag a card to another stage, or use its move button.</p>
+    </div>
+    <div class="chip-row pl-stages mob-only" id="pl-stages" role="group" aria-label="Jump to stage"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- COMPANY DETAILS -->
+  <section id="p-settings" class="panel" aria-label="Company details">
+    <h2 class="set-h mob-only">Company details</h2>
+    <div class="set-wrap">
+      <form class="set-form" novalidate data-submit="saveSettings" data-input="settingsInput">
+        <p class="set-intro">These details head every printed or PDF report, and name exported files.</p>
+        <div class="field"><label for="set-company">Company name</label><input id="set-company" type="text" required maxlength="80" autocomplete="organization"></div>
+        <div class="field"><label for="set-tagline">Line under the name <small>optional</small></label><input id="set-tagline" type="text" maxlength="100" placeholder="ERP software for textile manufacturers"></div>
+        <div class="field"><label for="set-address">Address</label><textarea id="set-address" rows="3" maxlength="300" autocomplete="street-address"></textarea></div>
+        <div class="set-2">
+          <div class="field"><label for="set-phone">Phone</label><input id="set-phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel"></div>
+          <div class="field"><label for="set-email">Email</label><input id="set-email" type="email" inputmode="email" maxlength="80" autocomplete="email"></div>
+        </div>
+        <div class="set-2">
+          <div class="field"><label for="set-website">Website</label><input id="set-website" type="text" inputmode="url" maxlength="80" placeholder="texora.tech"></div>
+          <div class="field"><label for="set-gstin">GSTIN</label><input id="set-gstin" type="text" maxlength="15" autocapitalize="characters" spellcheck="false" placeholder="24ABCDE1234F1Z5"></div>
+        </div>
+        <div class="err set-err" id="set-err" role="alert"></div>
+        <div class="set-actions"><button type="button" class="btn-ghost" data-action="resetSettings">Discard</button><button type="submit" class="btn-primary">Save company details</button></div>
+      </form>
+      <div class="set-side">
+        <div class="set-side-t">Report header preview</div>
+        <div class="letterhead" id="set-preview" aria-live="polite"></div>
+      </div>
+    </div>
   </section>
 
   <!-- AGENDA -->
@@ -181,7 +223,7 @@
       <div id="rp-list"></div>
     </div>
     <div id="rp-view" hidden>
-      <div class="rp-print-head" aria-hidden="true"><div class="rp-print-co">Texora Technologies</div><div id="rp-print-sub"></div><div id="rp-print-meta"></div></div>
+      <div class="rp-print-head" aria-hidden="true"><div class="rp-print-co" id="rp-print-co">Texora Technologies</div><div class="rp-print-lines" id="rp-print-lines"></div><div id="rp-print-sub"></div><div id="rp-print-meta"></div></div>
       <div class="rp-head">
         <button type="button" class="btn-link" data-action="closeReport">All reports</button>
         <h2 class="rp-title" id="rp-title"></h2>
@@ -237,6 +279,7 @@
   <button class="tab" data-tab="agenda" data-action="go" data-arg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Agenda</button>
   <button class="tab" data-tab="dashboard" data-action="go" data-arg="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</button>
   <button class="tab" data-tab="reports" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+  <button class="tab" data-tab="pipeline" data-action="go" data-arg="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Pipeline</button>
   <button class="tab" data-tab="clients" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg>Clients</button>
 </nav>
 
@@ -434,12 +477,50 @@
       <button type="button" class="menu-row" id="ac-clients" data-action="goClients"><span>Clients</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-team" data-action="goTeam"><span>Team</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-masters" data-action="goMasters"><span>Masters</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="menu-row" id="ac-settings" data-action="goSettings"><span>Company details</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <div class="sec-label flush">Change password</div>
     <div class="field"><label for="ac-cur">Current password</label><input id="ac-cur" type="password" autocomplete="current-password"></div>
     <div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" autocomplete="new-password" aria-describedby="ac-err"><div class="err" id="ac-err"></div></div>
     <button class="btn-ghost" data-action="changePass">Change password</button>
     <button class="btn-danger" data-action="signOut">Sign out</button>
+  </div>
+</div>
+
+<!-- MOVE A CARD (board) -->
+<div class="overlay" id="mvOv">
+  <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="mv-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="mv-title">Move</div>
+    <p class="sheet-sub" id="mv-now"></p>
+    <div class="acct-menu mv-list" id="mv-list"></div>
+    <div class="sheet-actions"><button type="button" class="btn-ghost" data-action="close" data-arg="mvOv">Cancel</button></div>
+  </div>
+</div>
+
+<!-- IMPORT LEADS -->
+<div class="overlay" id="impOv">
+  <div class="sheet imp" role="dialog" aria-modal="true" aria-labelledby="imp-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="imp-title">Import leads</div>
+    <div id="imp-s1">
+      <p class="sheet-sub">Add many leads at once from an Excel (.xlsx) or CSV file. The first row must hold column names. Leads come in as To call; phone numbers already in the tracker are skipped.</p>
+      <label class="drop" for="imp-file"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5"/></svg><b>Choose a file</b><span>.xlsx or .csv</span></label>
+      <input type="file" id="imp-file" class="sr-only" accept=".xlsx,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" data-change="impFile">
+      <div class="err imp-err" id="imp-err" role="alert"></div>
+      <button type="button" class="btn-link-plain" data-action="impTemplate">Download a sample file</button>
+    </div>
+    <div id="imp-s2">
+      <p class="imp-file-name" id="imp-name"></p>
+      <p class="imp-sum" id="imp-sum" role="status"></p>
+      <div class="imp-skipped" id="imp-skipped"></div>
+      <div class="field imp-as"><label for="imp-as">Assign the leads to</label><select id="imp-as"></select><div class="help">Rows whose Assigned to column names a teammate go to that teammate instead.</div></div>
+      <div class="sec-label flush">Match your columns</div>
+      <div class="imp-map" id="imp-map"></div>
+      <div class="sec-label flush">First rows</div>
+      <div class="imp-preview" id="imp-preview"></div>
+    </div>
+    <div class="row2 imp-foot" id="imp-foot"><button type="button" class="btn-ghost" data-action="impBack">Back</button><button type="button" class="btn-primary" id="imp-go" data-action="impGo">Import</button></div>
   </div>
 </div>
 
