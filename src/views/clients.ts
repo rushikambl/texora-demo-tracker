@@ -1,7 +1,7 @@
 import { saveAccount } from '../data/firebase';
 import { changeFirm, listFirms, onFirmChange } from '../data/texora';
 import { level } from '../domain/access';
-import { byUrgency, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, licenceDates, licenceError, licenceSpan, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
+import { byUrgency, demoEnd, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, licenceDates, licenceError, licenceSpan, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
 import { maintenanceDays } from '../domain/leads';
 import { session } from '../session';
 import { state } from '../state';
@@ -30,7 +30,8 @@ const clientsLevel = (): number => (session.user ? level(session.user, 'clients'
 
 const firmRow = (f: Firm): string => {
   const lead = leadsByFirm(state.leads).get(f.firm_code);
-  const sub = [`Code ${f.firm_code}`, f.city, f.contact_person].filter(Boolean).join(', ');
+  const who = f.contact_person && f.contact_person.trim().toLowerCase() !== f.firm_name.trim().toLowerCase() ? f.contact_person : '';
+  const sub = [`Code ${f.firm_code}`, f.city, who].filter(Boolean).join(', ');
   return `<button type="button" class="lead-row firm-row" data-action="openFirm" data-arg="${esc(f.firm_code)}">
     <span class="av" aria-hidden="true">${esc(initials(f.firm_name))}</span>
     <span class="lead-info"><span class="lead-name">${esc(f.firm_name)}</span><span class="lead-sub">${esc(sub)}</span></span>
@@ -111,8 +112,8 @@ const OP_COPY = {
   unlock: { label: 'Unlock firm', ask: 'Unlock this firm so they can use Texora again?', done: 'Firm unlocked' },
 } as const;
 const DATES_COPY = {
-  live: { label: 'Make live', ask: 'Make this firm a live client. The demo ends and the licence runs between these dates.', done: 'Firm is live' },
-  dates: { label: 'Change licence dates', ask: 'Change the licence period. The firm can use Texora until the end date.', done: 'Licence dates saved' },
+  live: { label: 'Make live', go: 'Make live', ask: 'Make this firm a live client. The demo ends and the licence runs between these dates.', done: 'Firm is live' },
+  dates: { label: 'Change licence dates', go: 'Save dates', ask: 'Change the licence period. The firm can use Texora until the end date.', done: 'Licence dates saved' },
 } as const;
 
 /** Extra sections other modules add to a firm's sheet (tickets, payments, onboarding). */
@@ -144,6 +145,7 @@ function renderFirm(code: string): void {
     ${f.email ? row('Email', `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`) : ''}
     ${f.gstin ? row('GSTIN', esc(f.gstin)) : ''}
     ${f.plan === 'demo' && f.demo_start ? row('Demo started', esc(fmtY(f.demo_start))) : ''}
+    ${demoEnd(f) ? row((f.days_left ?? 0) < 0 ? 'Demo ended' : 'Demo ends', esc(fmtY(demoEnd(f)))) : ''}
     ${f.plan === 'live' && f.licence_start ? row('Licence from', esc(fmtY(f.licence_start))) : ''}
     ${f.plan === 'live' && f.licence_end ? row('Licence until', esc(fmtY(f.licence_end))) : ''}
     ${f.ref_name ? row('Reference', esc(f.ref_name)) : ''}
@@ -212,7 +214,7 @@ on({
     input('fm-ls').value = d.start;
     input('fm-le').value = d.end;
     el('fm-live-go').dataset.op = op;
-    el('fm-live-go').textContent = DATES_COPY[op].label;
+    el('fm-live-go').textContent = DATES_COPY[op].go;
     spanLine();
     show('box-fmop', false);
     show('box-fmlive', true);
@@ -253,10 +255,18 @@ on({
 
 addCareAlert(() => {
   if (clientsLevel() < 1 || !view.loaded) return '';
-  const ending = activeFirms().filter((f) => f.status !== 'Locked' && f.plan === 'demo' && f.days_left != null && f.days_left >= 0 && f.days_left <= 3);
+  const ending = activeFirms().filter((f) => inFilter(f, 'ending'));
   if (!ending.length) return '';
   const names = ending.slice(0, 2).map((f) => f.firm_name).join(', ') + (ending.length > 2 ? ` and ${ending.length - 2} more` : '');
   return careAlert('clients', `${ending.length} demo${ending.length === 1 ? '' : 's'} ending in 3 days`, `${names}. Call them before the demo locks.`, 'ending');
+});
+
+addCareAlert(() => {
+  if (clientsLevel() < 1 || !view.loaded) return '';
+  const over = activeFirms().filter((f) => inFilter(f, 'over'));
+  if (!over.length) return '';
+  const names = over.slice(0, 2).map((f) => f.firm_name).join(', ') + (over.length > 2 ? ` and ${over.length - 2} more` : '');
+  return careAlert('clients', `${over.length} demo${over.length === 1 ? '' : 's'} over`, `${names}. Call to make them live, extend the demo, or mark them inactive.`, 'over');
 });
 
 /** Under the licence dates: how long it runs, or what is wrong. */
