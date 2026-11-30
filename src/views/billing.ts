@@ -18,7 +18,7 @@ import { fail, toast } from '../ui/toast';
 import { addDays, fmtY, today } from '../utils/dates';
 import { el, esc, html, input, select, setVal, show, val } from '../utils/dom';
 import { initials, waNumber } from '../utils/format';
-import { addFirmSection, onFirmRender } from './clients';
+import { addFirmSection, isInactive, onFirmRender } from './clients';
 import { addCareAlert, careAlert, refreshCare } from './today';
 
 type Period = 'month' | 'last' | 'fy' | 'all';
@@ -68,7 +68,7 @@ const renderBilling = (): void => {
   if (bLevel() < 1) return;
   const [mFrom, mTo] = range('month');
   const [fFrom, fTo] = range('fy');
-  const due = renewalsDue(view.firms);
+  const due = renewalsDue(view.firms.filter((f) => !isInactive(f.firm_code)));
   html('bl-kpis', [
     ['Collected this month', rupees(sumTotal(view.payments.filter((p) => inRange(p, mFrom, mTo))))],
     [`Collected FY ${finYear(today())}`, rupees(sumTotal(view.payments.filter((p) => inRange(p, fFrom, fTo))))],
@@ -99,7 +99,7 @@ const loadFirms = async (): Promise<void> => {
 
 addCareAlert(() => {
   if (bLevel() < 1) return '';
-  const due = renewalsDue(view.firms, 15);
+  const due = renewalsDue(view.firms.filter((f) => !isInactive(f.firm_code)), 15);
   if (!due.length) return '';
   const ended = due.filter((f) => (f.days_left ?? 0) < 0).length;
   return careAlert('billing', `${due.length} licence renewal${due.length === 1 ? '' : 's'} due in 15 days`, ended ? `${ended} already ended. Send a reminder from Billing.` : 'Send a reminder from Billing.');

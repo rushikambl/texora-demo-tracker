@@ -7,8 +7,7 @@ import { on } from '../ui/actions';
 import { fail, toast } from '../ui/toast';
 import { ago } from '../utils/dates';
 import { el, esc, select, setVal, val } from '../utils/dom';
-import { addFirmSection, findFirm, onFirmRender, refreshFirm } from './clients';
-import { refreshCare } from './today';
+import { addFirmSection, findFirm, onFirmRender, setInactive } from './clients';
 
 
 const accounts = { map: new Map<string, Account>(), watching: false };
@@ -51,7 +50,10 @@ addFirmSection((f) => {
 export const startAccounts = (): void => {
   if (cLevel() < 1 || accounts.watching) return;
   accounts.watching = true;
-  watchAccounts((m) => { accounts.map = m; refreshFirm(); refreshCare(); }, (e) => console.error('Could not load client accounts', e));
+  watchAccounts((m) => {
+    accounts.map = m;
+    setInactive(new Set([...m].filter(([, a]) => a.inactive).map(([code]) => code)));
+  }, (e) => console.error('Could not load client accounts', e));
 };
 export const careAccounts = (): Map<string, Account> => accounts.map;
 

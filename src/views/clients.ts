@@ -1,9 +1,9 @@
-import { updateLead } from '../data/firebase';
-import { changeFirm, deleteFirm, listFirms } from '../data/texora';
+import { saveAccount } from '../data/firebase';
+import { changeFirm, listFirms } from '../data/texora';
 import { level } from '../domain/access';
-import { byUrgency, deleteWord, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
-import { activity, maintenanceDays } from '../domain/leads';
-import { me, session } from '../session';
+import { byUrgency, filterCounts, FIRM_FILTERS, firmOps, inFilter, isLiveClient, leadsByFirm, matchesFirm, planLabel, planTone, type Firm, type FirmFilter } from '../domain/clients';
+import { maintenanceDays } from '../domain/leads';
+import { session } from '../session';
 import { state } from '../state';
 import { on } from '../ui/actions';
 import { empty, leadRow } from '../ui/components';
@@ -19,7 +19,12 @@ const PAY_LABEL: Record<string, string> = { cash: 'Cash', cheque: 'Cheque', upi:
 
 /* ---------- Texora firms ---------- */
 
-const view = { firms: [] as Firm[], filter: 'all' as FirmFilter, loaded: false, error: '', openCode: '' };
+const view = { firms: [] as Firm[], filter: 'all' as FirmFilter, loaded: false, error: '', openCode: '', inactive: new Set<string>() };
+
+/** Firms the team marked inactive (kept in the tracker only). Everywhere else in the app skips them. */
+export const setInactive = (codes: Set<string>): void => { view.inactive = codes; renderFirms(); refreshFirm(); refreshCare(); };
+export const isInactive = (code: string): boolean => view.inactive.has(code);
+const activeFirms = (): Firm[] => view.firms.filter((f) => !view.inactive.has(f.firm_code));
 
 const clientsLevel = (): number => (session.user ? level(session.user, 'clients') : 0);
 
@@ -40,8 +45,8 @@ const renderFirms = (): void => {
     html('l-firms', view.error ? empty('Could not load Texora clients', view.error) : empty('Loading Texora clients…', ''));
     return;
   }
-  const counts = filterCounts(view.firms);
-  const all = view.firms;
+  const all = activeFirms();
+  const counts = filterCounts(all);
   const live = counts.live;
   const due = all.filter((f) => inFilter(f, 'renewal')).length;
   html('cl-kpis', [
@@ -58,6 +63,11 @@ const renderFirms = (): void => {
   el('c-other').textContent = String(other.length);
   html('l-live', liveRows.length ? liveRows.map(firmRow).join('') : none('live clients here'));
   html('l-firms', other.length ? other.map(firmRow).join('') : none('demos or locked firms here'));
+  // Inactive firms: only people who can hide or show firms see them, at the bottom.
+  const hidden = clientsLevel() >= 3 ? view.firms.filter((f) => view.inactive.has(f.firm_code) && matchesFirm(f, q)).sort((a, b) => a.firm_name.localeCompare(b.firm_name)) : [];
+  el('cl-inactive').hidden = !hidden.length;
+  el('c-inactive').textContent = String(hidden.length);
+  html('l-inactive', hidden.map(firmRow).join(''));
 };
 
 const loadFirms = async (fresh = false): Promise<void> => {
@@ -114,8 +124,7 @@ function renderFirm(code: string): void {
   const f = findFirm(code);
   if (!f) return;
   const lead = leadsByFirm(state.leads).get(f.firm_code);
-  const ops = firmOps(clientsLevel(), f, me().role === 'owner');
-  const live = isLiveClient(f);
+  const ops = firmOps(clientsLevel(), f);
   const c = esc(f.firm_code);
   const phone = (f.phone || '').trim();
   html('fm-body', `
@@ -144,13 +153,11 @@ function renderFirm(code: string): void {
   <div class="box" id="box-fmop"><div class="box-t" id="fm-ask"></div>
     <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmop">Cancel</button><button type="button" class="btn-primary" id="fm-go" data-action="firmDo" data-arg="${c}">Confirm</button></div></div>` : ''}
   ${sections.map((s) => s(f)).join('')}
-  ${ops.includes('delete') ? `<div class="box" id="box-fmdel">
-    <div class="box-t">${live
-      ? `Delete live client ${esc(f.firm_name)}? They are paying and using Texora. Their login stops working at once and all their data is removed from the server. A backup is kept on the server for recovery.`
-      : `Delete ${esc(f.firm_name)}? Their login stops working and their data is removed from the server. A backup is kept on the server for recovery.`}</div>
-    ${live ? `<div class="field"><label for="fm-del-word">Type <b>${esc(deleteWord(f))}</b> to confirm</label><input id="fm-del-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" data-input="firmDelWord" data-arg="${c}"></div>` : ''}
-    <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmdel">Keep firm</button><button type="button" class="btn-primary btn-red" id="fm-del-go" data-action="firmDelete" data-arg="${c}"${live ? ' disabled' : ''}>Delete permanently</button></div></div>
-  <button type="button" class="btn-ghost btn-quiet fm-del" data-action="showBox" data-arg="fmdel">Delete ${live ? 'live client' : 'firm'}</button>` : ''}`);
+  ${clientsLevel() >= 3 ? (view.inactive.has(f.firm_code)
+    ? `<button type="button" class="btn-ghost fm-del" data-action="firmActive" data-arg="${c}" data-v="0">Show again in Clients</button>`
+    : `<div class="box" id="box-fmhide"><div class="box-t">Hide ${esc(f.firm_name)} from Clients, Today, Billing and Reports? Nothing changes on the Texora server: if they can log in now, they still can. Lock the firm too if they should not.</div>
+    <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="fmhide">Keep showing</button><button type="button" class="btn-primary" data-action="firmActive" data-arg="${c}" data-v="1">Mark inactive</button></div></div>
+  <button type="button" class="btn-ghost btn-quiet fm-del" data-action="showBox" data-arg="fmhide">Mark inactive</button>`) : ''}`);
   afterRender.forEach((fn) => fn(f));
 }
 
@@ -194,30 +201,14 @@ on({
     show('box-fmop', true);
     el('box-fmop').scrollIntoView({ block: 'nearest' });
   },
-  firmDelWord: (b) => {
-    const f = findFirm(b.dataset.arg || '');
-    (el('fm-del-go') as HTMLButtonElement).disabled = !f || val('fm-del-word').trim().toUpperCase() !== deleteWord(f);
-  },
-  firmDelete: async (b) => {
-    const f = findFirm(b.dataset.arg || '');
-    if (!f) return;
-    const typed = isLiveClient(f) ? val('fm-del-word').trim().toUpperCase() : deleteWord(f);
-    if (typed !== deleteWord(f)) return;
-    b.setAttribute('aria-busy', 'true');
+  firmActive: async (b) => {
+    const code = b.dataset.arg || '';
+    const hide = b.dataset.v === '1';
     try {
-      const backup = await deleteFirm(f.firm_code, typed);
-      view.firms = view.firms.filter((x) => x.firm_code !== f.firm_code);
-      view.openCode = '';
-      closeSheet('firmOv');
-      renderFirms();
-      refreshCare();
-      toast(`${f.firm_name} deleted. Backup: ${backup}`);
-      const lead = leadsByFirm(state.leads).get(f.firm_code);
-      if (lead) await updateLead(lead.id, { texoraFirm: null }, activity('note', `Texora firm ${f.firm_code} (${f.firm_name}) deleted`)).catch(() => undefined);
-    } catch (e) {
-      b.removeAttribute('aria-busy');
-      fail(e instanceof Error ? e.message : 'Could not delete the firm')(e);
-    }
+      await saveAccount(code, { inactive: hide });
+      if (hide) { view.openCode = ''; closeSheet('firmOv'); }
+      toast(hide ? `${findFirm(code)?.firm_name || 'Firm'} is inactive. Find it under Inactive at the bottom of Clients.` : 'Shown again in Clients');
+    } catch (e) { fail('Could not save. Check your connection.')(e); }
   },
   firmDo: (b) => {
     const op = (b.dataset.op || '') as keyof typeof OP_COPY;
@@ -228,7 +219,7 @@ on({
 
 addCareAlert(() => {
   if (clientsLevel() < 1 || !view.loaded) return '';
-  const ending = view.firms.filter((f) => f.status !== 'Locked' && f.plan === 'demo' && f.days_left != null && f.days_left >= 0 && f.days_left <= 3);
+  const ending = activeFirms().filter((f) => f.status !== 'Locked' && f.plan === 'demo' && f.days_left != null && f.days_left >= 0 && f.days_left <= 3);
   if (!ending.length) return '';
   const names = ending.slice(0, 2).map((f) => f.firm_name).join(', ') + (ending.length > 2 ? ` and ${ending.length - 2} more` : '');
   return careAlert('clients', `${ending.length} demo${ending.length === 1 ? '' : 's'} ending in 3 days`, `${names}. Call them before the demo locks.`, 'ending');
@@ -236,4 +227,4 @@ addCareAlert(() => {
 
 /** Load Texora firms the first time Clients opens (and again when asked). */
 export const startClients = (): Promise<void> => loadFirms();
-export const careFirms = (): Firm[] => view.firms;
+export const careFirms = (): Firm[] => activeFirms();
