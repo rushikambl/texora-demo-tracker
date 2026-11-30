@@ -39,6 +39,10 @@ def fake_texora(route, _req=None, calls=None):
         if body['op'] == 'unlock': f['status'] = 'Active'
         if body['op'] == 'live': f.update(plan='live', days_left=365, status='Active')
         out = {'success': True, 'firm': f}
+    elif a == 'delete':
+        ok = body.get('confirm') == 'DELETE ' + body['code']
+        if ok: FIRMS[:] = [x for x in FIRMS if x['firm_code'] != body['code']]
+        out = {'success': True, 'backup': body['code'] + '-2026-11-30.sql.gz'} if ok else {'success': False, 'error': 'Type DELETE and the firm code to confirm'}
     elif a == 'tickets':
         out = {'success': True, 'tickets': TICKETS}
     elif a == 'ticket':
@@ -359,14 +363,20 @@ with sync_playwright() as p:
     o.route('**/apis/admin/tracker_bridge.php', lambda r: fake_texora(r, calls=firm_calls))
     o.keyboard.press('c'); o.wait_for_timeout(600)
     check('owner: amount from the private deals copy', '₹25,000' in o.inner_text('#l-won'))
-    check('clients: Texora firms listed, most urgent first', o.locator('#l-firms .firm-row').count() == 4 and 'Bella Fashion' in o.locator('#l-firms .firm-row').first.inner_text())
+    check('clients: Texora firms listed, most urgent first', o.locator('.firm-row').count() == 4 and 'Bella Fashion' in o.locator('#l-firms .firm-row').first.inner_text())
+    check('clients: live clients and demos in separate lists', o.locator('#l-live .firm-row').count() == 2 and o.locator('#l-firms .firm-row').count() == 2)
     check('clients: totals', '4' in o.inner_text('#cl-kpis') and 'Renewals due' in o.inner_text('#cl-kpis'))
     o.click('#cl-chips [data-arg=ending]'); o.wait_for_timeout(200)
-    check('clients: demo-ending filter', o.locator('#l-firms .firm-row').count() == 2)
+    check('clients: demo-ending filter', o.locator('.firm-row').count() == 2 and o.locator('#l-live .firm-row').count() == 0)
     o.click('#cl-chips [data-arg=all]'); o.fill('#cl-q', 'gangaram'); o.wait_for_timeout(200)
-    check('clients: search', o.locator('#l-firms .firm-row').count() == 1)
+    check('clients: search', o.locator('.firm-row').count() == 1 and o.locator('#l-live .firm-row').count() == 1)
     o.fill('#cl-q', ''); o.wait_for_timeout(100)
     o.screenshot(path=f'{OUT}/e2e-clients.png')
+    o.click('#l-firms .firm-row:has-text("Bella")'); o.wait_for_timeout(400)
+    check('clients: a demo firm needs no typing to delete', not o.evaluate("document.getElementById('fm-del-go').disabled"))
+    o.click('.fm-del'); o.wait_for_timeout(200)
+    o.click('#fm-del-go'); o.wait_for_timeout(600)
+    check('clients: demo firm deleted', any(c.get('action') == 'delete' and c.get('confirm') == 'DELETE 5360' for c in firm_calls) and o.locator('.firm-row:has-text("Bella")').count() == 0)
     o.click('#l-firms .firm-row:has-text("Khushboo")'); o.wait_for_timeout(400)
     check('clients: firm sheet', 'Vickybhai' in o.inner_text('#fm-body') and 'Demo, 2d left' in o.inner_text('#fm-body'))
     o.click('[data-action=firmExtend][data-days="7"]'); o.wait_for_timeout(500)
@@ -377,6 +387,10 @@ with sync_playwright() as p:
     o.click('#fm-go'); o.wait_for_timeout(500)
     check('clients: made live', any(c.get('op') == 'live' for c in firm_calls) and 'Live, 365d left' in o.inner_text('#fm-body'))
     check('clients: firm sheet lists its tickets', '1 open of 2' in o.inner_text('#fm-body'))
+    check('clients: a live client needs the code typed before it can be deleted', o.evaluate("document.getElementById('fm-del-go').disabled"))
+    o.click('.fm-del'); o.fill('#fm-del-word', 'delete 9'); o.wait_for_timeout(100)
+    check('clients: wrong code keeps delete off', o.evaluate("document.getElementById('fm-del-go').disabled"))
+    o.click('[data-action=hideBox][data-arg=fmdel]'); o.wait_for_timeout(100)
     o.click('[data-change=acStep][data-step=training]'); o.wait_for_timeout(400)
     check('clients: onboarding step ticked', '2 of 5' in o.inner_text('#fm-body'))
     o.select_option('#ac-mgr', 'u-support'); o.wait_for_timeout(300)
@@ -426,7 +440,7 @@ with sync_playwright() as p:
     o.keyboard.press('r'); o.wait_for_timeout(400)
     check('reports: client care group first', o.locator('.rp-group-t').first.inner_text() == 'Client care')
     o.click('.rp-card[data-arg=clients]'); o.wait_for_timeout(700)
-    check('reports: Texora clients report', o.locator('#rp-table tbody tr').count() == 4 and not vis(o, '#rp-source-wrap'))
+    check('reports: Texora clients report', o.locator('#rp-table tbody tr').count() == 3 and not vis(o, '#rp-source-wrap'))
     o.click('#rp-table tbody tr:has-text("Khushboo")'); o.wait_for_timeout(400)
     check('reports: a row opens the firm', 'Khushboo Tex Fab' in o.inner_text('#fm-body'))
     o.keyboard.press('Escape'); o.wait_for_timeout(300)
