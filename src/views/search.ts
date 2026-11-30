@@ -1,5 +1,6 @@
 import { STATUS_LABEL } from '../domain/leads';
-import { can, tabsFor } from '../domain/roles';
+import { tabsOf } from '../domain/access';
+import { can } from '../domain/roles';
 import { session } from '../session';
 import { state } from '../state';
 import { on } from '../ui/actions';
@@ -20,7 +21,7 @@ const build = (q: string): Item[] => {
   if (!u) return [];
   const t = q.trim().toLowerCase();
   const d = q.replace(/\D/g, '');
-  const pages: Item[] = tabsFor(u.role).map((tab: Tab) => ({ label: TAB_TITLE[tab], hint: 'Page', run: () => go(tab) }));
+  const pages: Item[] = tabsOf(u).map((tab: Tab) => ({ label: TAB_TITLE[tab], hint: 'Page', run: () => go(tab) }));
   const actions: Item[] = [
     ...(can(u.role, 'addLead') ? [{ label: 'New lead', hint: 'Action', run: () => openLeadForm() }] : []),
     ...(can(u.role, 'import') ? [{ label: 'Import leads from Excel', hint: 'Action', run: () => openImport() }] : []),

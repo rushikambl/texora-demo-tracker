@@ -1,4 +1,5 @@
-import { can, tabsFor, type Tab } from '../domain/roles';
+import { tabsOf } from '../domain/access';
+import { can, type Tab } from '../domain/roles';
 import { session } from '../session';
 import { on } from '../ui/actions';
 import { el } from '../utils/dom';
@@ -15,7 +16,7 @@ export const currentTab = (): Tab => current;
 const listeners: ((tab: Tab) => void)[] = [];
 export const onTabChange = (fn: (tab: Tab) => void): void => { listeners.push(fn); };
 
-const allowed = (): Tab[] => (session.user ? tabsFor(session.user.role) : ['today']);
+const allowed = (): Tab[] => (session.user ? tabsOf(session.user) : ['today']);
 export const canOpen = (tab: Tab): boolean => allowed().includes(tab);
 
 const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'pipeline', 'clients'];
