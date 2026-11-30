@@ -8,13 +8,13 @@ import { canOpen, currentTab, go, type Tab } from '../views/nav';
 import { el, html } from '../utils/dom';
 
 /** Same scheme as TradeJournal: one letter per page, N for new, ? for this list, Esc to close. */
-const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team', b: 'dashboard' };
+const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', p: 'pipeline', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team', b: 'dashboard', s: 'settings' };
 const PERIOD_KEYS: Record<string, string> = { '1': 'month', '2': 'last', '3': 'quarter', '4': 'fy' };
 
 const SHORTCUTS: [string[], string][] = [
   [['N'], 'New lead'],
   [['/'], 'Search leads'],
-  [['D'], 'Today'], [['B'], 'Dashboard'], [['L'], 'Leads'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'], [['T'], 'Team'],
+  [['D'], 'Today'], [['B'], 'Dashboard'], [['L'], 'Leads'], [['P'], 'Pipeline'], [['A'], 'Agenda'], [['R'], 'Reports'], [['C'], 'Clients'], [['M'], 'Masters'], [['T'], 'Team'], [['S'], 'Company details'],
   [['J'], 'Next lead in list'], [['K'], 'Previous lead in list'], [['Enter'], 'Open selected lead'],
   [['E'], 'Edit lead (in lead details)'], [['G'], 'Log a call (in lead details)'], [['U'], 'Update status (in lead details)'],
   [['1'], 'Dashboard: this month'], [['2'], 'Dashboard: last month'], [['3'], 'Dashboard: this quarter'], [['4'], 'Dashboard: this financial year'],
