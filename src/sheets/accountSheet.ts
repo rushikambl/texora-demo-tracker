@@ -22,12 +22,16 @@ export const fillAccount = (): void => {
   el('ac-name').textContent = u.name;
   el('ac-meta').textContent = `${label}, login ID ${u.loginId}`;
   const tabs = tabsOf(u);
-  const clientsHidden = tabs.includes('clients') && !mobileTabs(tabs).includes('clients');
-  show('ac-clients', clientsHidden, 'flex');
+  const bottom = mobileTabs(tabs);
+  const offBottom = (t: 'clients' | 'tickets' | 'billing') => tabs.includes(t) && !bottom.includes(t);
+  const careHidden = offBottom('clients') || offBottom('tickets') || offBottom('billing');
+  show('ac-clients', offBottom('clients'), 'flex');
+  show('ac-tickets', offBottom('tickets'), 'flex');
+  show('ac-billing', offBottom('billing'), 'flex');
   show('ac-team', tabs.includes('team'), 'flex');
   show('ac-masters', tabs.includes('masters'), 'flex');
   show('ac-settings', tabs.includes('settings'), 'flex');
-  el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters') && !clientsHidden;
+  el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters') && !careHidden;
 };
 
 const passError = (msg: string): void => {
@@ -44,6 +48,8 @@ on({
   },
   goTeam: () => { closeSheet('acctOv'); go('team'); },
   goClients: () => { closeSheet('acctOv'); go('clients'); },
+  goTickets: () => { closeSheet('acctOv'); go('tickets'); },
+  goBilling: () => { closeSheet('acctOv'); go('billing'); },
   goMasters: () => { closeSheet('acctOv'); go('masters'); },
   goSettings: () => { closeSheet('acctOv'); go('settings'); },
   changePass: async (b) => {
