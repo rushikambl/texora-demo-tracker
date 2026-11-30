@@ -36,7 +36,7 @@ const card = (l: Lead, mayMove: boolean, showOwner: boolean, seeValue: boolean):
   const sub = [l.co, l.city].filter(Boolean).join(', ');
   const owner = showOwner && l.assignedTo ? `<span class="pc-own" title="${esc(userName(l.assignedTo))}">${esc(initials(userName(l.assignedTo)))}</span>` : '';
   const value = seeValue && l.val && l.st !== 'closed' ? `<span class="pc-val">${money(l.val)}</span>` : '';
-  return `<article class="pc${l.temp === 'hot' ? ' hot' : ''}" data-id="${esc(l.id)}"${mayMove ? ' draggable="true"' : ''}>
+  return `<article class="pc${l.temp === 'hot' ? ' hot' : ''}${mayMove ? ' can-drag' : ''}" data-id="${esc(l.id)}"${mayMove ? ' data-drag="1"' : ''}>
     <button type="button" class="pc-main" data-action="detail" data-arg="${esc(l.id)}">
       <span class="pc-top"><span class="pc-name">${esc(l.name)}</span>${owner}</span>
       ${sub ? `<span class="pc-sub">${esc(sub)}</span>` : ''}
@@ -107,54 +107,129 @@ const moveTo = async (id: string, to: Status): Promise<void> => {
   }
 };
 
-/* ---------- Drag and drop (mouse); the Move button does the same for touch and keyboard ---------- */
+/* ---------- Dragging cards (mouse and pen); touch and keyboard use the Move button ---------- */
 
-let dragId = '';
+type Drag = {
+  id: string; card: HTMLElement; ghost: HTMLElement | null; pointer: number;
+  x0: number; y0: number; dx: number; dy: number; over: HTMLElement | null; scroll: number;
+};
+let drag: Drag | null = null;
+let justDragged = false;
 
-const clearDrag = (): void => {
-  dragId = '';
+const columnAt = (x: number, y: number): HTMLElement | null =>
+  (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('.pcol') || null;
+
+const lift = (d: Drag): void => {
+  const l = findLead(d.id);
+  if (!l) return;
+  const r = d.card.getBoundingClientRect();
+  const g = d.card.cloneNode(true) as HTMLElement;
+  g.classList.add('pc-ghost');
+  g.removeAttribute('data-drag');
+  Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  // Scale from the point that was grabbed, so the card stays under the pointer.
+  g.style.setProperty('--ox', `${d.x0 - r.left}px`);
+  g.style.setProperty('--oy', `${d.y0 - r.top}px`);
+  document.body.appendChild(g);
+  d.ghost = g;
+  d.card.classList.add('lifted');
+  document.body.classList.add('dragging');
+  const u = me();
+  document.querySelectorAll<HTMLElement>('.pcol').forEach((col) => {
+    col.classList.toggle('can-drop', canMove(u.role, u.uid, l, col.dataset.st as Status));
+  });
+};
+
+/** Near the board's edges, scroll it sideways so every stage can be reached while dragging. */
+const edgeScroll = (): void => {
+  if (!drag?.ghost) return;
+  const board = el('board');
+  const r = board.getBoundingClientRect();
+  const x = drag.x0 + drag.dx;
+  const step = x < r.left + 48 ? -12 : x > r.right - 48 ? 12 : 0;
+  if (step) board.scrollLeft += step;
+  drag.scroll = requestAnimationFrame(edgeScroll);
+};
+
+const finish = (d: Drag, dropOn: HTMLElement | null): void => {
+  cancelAnimationFrame(d.scroll);
+  const target = dropOn?.classList.contains('can-drop') ? dropOn.dataset.st as Status : null;
   document.body.classList.remove('dragging');
   document.querySelectorAll('.pcol').forEach((c) => c.classList.remove('can-drop', 'over'));
-  document.querySelectorAll('.pc.lifted').forEach((c) => c.classList.remove('lifted'));
+  const g = d.ghost;
+  if (target) {
+    g?.remove();
+    d.card.classList.remove('lifted');
+    void moveTo(d.id, target);
+    return;
+  }
+  // Not dropped on a stage it can go to: glide back to where it came from, from where it is now.
+  if (!g) return;
+  g.classList.add('back');
+  requestAnimationFrame(() => { g.style.transform = 'translate(0px, 0px) scale(1)'; });
+  window.setTimeout(() => { g.remove(); d.card.classList.remove('lifted'); }, 270);
 };
 
 export const startPipeline = (): void => {
   const board = el('board');
-  board.addEventListener('dragstart', (e) => {
-    const c = (e.target as HTMLElement).closest<HTMLElement>('.pc');
-    const l = c ? findLead(c.dataset.id || '') : undefined;
-    if (!c || !l || !e.dataTransfer) return;
-    dragId = l.id;
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', l.id);
-    c.classList.add('lifted');
-    document.body.classList.add('dragging');
-    const u = me();
-    document.querySelectorAll<HTMLElement>('.pcol').forEach((col) => {
-      col.classList.toggle('can-drop', canMove(u.role, u.uid, l, col.dataset.st as Status));
-    });
+  board.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    const card = (e.target as HTMLElement).closest<HTMLElement>('.pc[data-drag]');
+    if (!card || (e.target as HTMLElement).closest('.pc-move')) return;
+    drag = { id: card.dataset.id || '', card, ghost: null, pointer: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, over: null, scroll: 0 };
   });
-  board.addEventListener('dragover', (e) => {
-    const col = (e.target as HTMLElement).closest<HTMLElement>('.pcol');
-    if (!dragId || !col?.classList.contains('can-drop')) return;
+  document.addEventListener('pointermove', (e) => {
+    const d = drag;
+    if (!d || e.pointerId !== d.pointer) return;
+    d.dx = e.clientX - d.x0;
+    d.dy = e.clientY - d.y0;
+    // A small threshold separates a click from a drag.
+    if (!d.ghost) {
+      if (Math.hypot(d.dx, d.dy) < 6) return;
+      lift(d);
+      d.scroll = requestAnimationFrame(edgeScroll);
+    }
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    document.querySelectorAll('.pcol.over').forEach((c) => { if (c !== col) c.classList.remove('over'); });
-    col.classList.add('over');
+    if (d.ghost) d.ghost.style.transform = `translate(${d.dx}px, ${d.dy}px) scale(1.03) rotate(1deg)`;
+    const col = columnAt(e.clientX, e.clientY);
+    if (col !== d.over) {
+      d.over?.classList.remove('over');
+      if (col?.classList.contains('can-drop')) col.classList.add('over');
+      d.over = col;
+    }
   });
-  board.addEventListener('dragleave', (e) => {
-    const col = (e.target as HTMLElement).closest<HTMLElement>('.pcol');
-    if (col && !col.contains(e.relatedTarget as Node | null)) col.classList.remove('over');
-  });
-  board.addEventListener('drop', (e) => {
-    const col = (e.target as HTMLElement).closest<HTMLElement>('.pcol');
-    const id = dragId;
-    clearDrag();
-    if (!id || !col) return;
-    e.preventDefault();
-    void moveTo(id, col.dataset.st as Status);
-  });
-  board.addEventListener('dragend', clearDrag);
+  const up = (e: PointerEvent): void => {
+    const d = drag;
+    if (!d || e.pointerId !== d.pointer) return;
+    drag = null;
+    if (!d.ghost) return; // a plain click: the card opens as usual
+    justDragged = true;
+    window.setTimeout(() => { justDragged = false; }, 0);
+    finish(d, e.type === 'pointerup' ? columnAt(e.clientX, e.clientY) : null);
+  };
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+  // The click that ends a drag must not also open the card.
+  board.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+};
+
+/** Desktop: show the move menu as a small popover beside the card's button; phones keep the bottom sheet. */
+const placeMenu = (trigger: HTMLElement): void => {
+  const ov = el('mvOv');
+  const desk = matchMedia('(min-width: 1024px)').matches;
+  ov.classList.toggle('popover', desk);
+  const sheet = ov.querySelector<HTMLElement>('.sheet');
+  if (!sheet) return;
+  if (!desk) { sheet.style.left = ''; sheet.style.top = ''; sheet.style.bottom = ''; sheet.style.transformOrigin = ''; return; }
+  const r = trigger.getBoundingClientRect();
+  const w = 280;
+  const left = Math.max(16, Math.min(r.right - w, window.innerWidth - w - 16));
+  const below = window.innerHeight - r.bottom > 320;
+  sheet.style.left = `${left}px`;
+  sheet.style.top = below ? `${r.bottom + 6}px` : '';
+  sheet.style.bottom = below ? '' : `${window.innerHeight - r.top + 6}px`;
+  // Grow out of the button that opened it.
+  sheet.style.transformOrigin = `${r.right - left - r.width / 2}px ${below ? '0' : '100%'}`;
 };
 
 on({
@@ -172,6 +247,7 @@ on({
       const hint = kind === 'sheet' ? (c.st === 'closed' ? 'Asks for the deal amount' : 'Asks for the demo date') : kind === 'reject' ? 'Asks for the reason' : '';
       return `<button type="button" class="menu-row" data-action="pipeMoveTo" data-arg="${esc(l.id)}" data-st="${c.st}"><span>${esc(c.label)}${hint ? `<small>${esc(hint)}</small>` : ''}</span></button>`;
     }).join(''));
+    placeMenu(b);
     openSheet('mvOv');
   },
   pipeMoveTo: (b) => {
