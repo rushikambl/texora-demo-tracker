@@ -16,7 +16,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
 </head>
-<body>
+<body class="booting">
+<div class="auth" id="auth" role="main" aria-labelledby="auth-title">
+  <form class="auth-card" id="auth-form" novalidate data-submit="authSubmit">
+    <div class="auth-brand"><div class="brand-mark" aria-hidden="true">T</div><div><span class="brand-lg">Texora</span><span class="brand-sm">Demo tracker</span></div></div>
+    <div class="auth-wait" id="auth-wait" role="status">Loading…</div>
+    <div id="auth-body" hidden>
+      <h1 class="auth-title" id="auth-title">Sign in</h1>
+      <p class="auth-sub" id="auth-sub">Use the login ID and password your manager gave you.</p>
+      <div class="field" id="a-name-wrap"><label for="a-name">Your name</label><input id="a-name" type="text" autocomplete="name" placeholder="Rushi Kamble"></div>
+      <div class="field"><label for="a-id">Login ID</label><input id="a-id" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="field"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password" required></div>
+      <div class="field" id="a-pass2-wrap"><label for="a-pass2">Confirm password</label><input id="a-pass2" type="password" autocomplete="new-password"></div>
+      <div class="auth-err" id="auth-err" role="alert"></div>
+      <button type="submit" class="btn-primary" id="auth-btn">Sign in</button>
+    </div>
+  </form>
+</div>
 <aside class="sidebar" aria-label="Main">
   <div class="sb-brand"><div class="brand-mark" aria-hidden="true">T</div><div><span class="brand-lg">Texora</span><span class="brand-sm">Demo tracker</span></div></div>
   <nav class="sb-nav">
@@ -29,8 +45,10 @@
       <button type="button" class="sb-item" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg><span>Clients</span><span class="sb-badge" id="sb-b-clients"></span><kbd class="kb">C</kbd></button>
     <div class="sb-grp">Setup</div>
       <button type="button" class="sb-item" data-action="go" data-arg="masters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/></svg><span>Masters</span><span class="sb-badge" id="sb-b-masters"></span><kbd class="kb">M</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Team</span><span class="sb-badge" id="sb-b-team"></span><kbd class="kb">T</kbd></button>
   </nav>
   <div class="sb-foot">
+    <button type="button" class="sb-me" data-action="openAccount"><span class="av" id="sb-av" aria-hidden="true"></span><span class="sb-me-t"><b id="sb-name"></b><small id="sb-role"></small></span></button>
     <button type="button" class="sb-add" data-action="openForm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New lead<kbd class="kb kb-on-accent">N</kbd></button>
     <button type="button" class="sb-keys" data-action="showShortcuts">Keyboard shortcuts <kbd class="kb">?</kbd></button>
   </div>
@@ -48,9 +66,10 @@
       <button class="icon-btn desk-only" data-action="showShortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
       </button>
-      <button class="icon-btn mob-only" id="mastersBtn" data-action="go" data-arg="masters" aria-label="Masters">
+      <button class="icon-btn mob-only mgr-only" id="mastersBtn" data-action="go" data-arg="masters" aria-label="Masters">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/></svg>
       </button>
+      <button class="icon-btn mob-only acct-btn" id="acctBtn" data-action="openAccount" aria-label="My account"><span class="av av-sm" id="hdr-av" aria-hidden="true"></span></button>
       <button class="icon-btn" id="refreshBtn" data-action="refresh" aria-label="Refresh">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
@@ -71,7 +90,7 @@
       </div>
     </div>
     <div class="pipe">
-      <div class="pipe-head"><span>Open pipeline</span><span><b id="pipe-val">₹0</b> expected</span></div>
+      <div class="pipe-head"><span>Open pipeline</span><span class="value-only"><b id="pipe-val">₹0</b> expected</span></div>
       <div class="pipe-bar" id="pipe-bar"></div>
       <div class="pipe-legend" id="pipe-legend"></div>
     </div>
@@ -111,6 +130,7 @@
     </div>
     <div class="tools">
       <select id="f-ref-f" aria-label="Filter by reference giver" data-change="renderLeads"><option value="">Any reference</option></select>
+      <select id="f-as-f" class="mgr-only" aria-label="Filter by assigned teammate" data-change="renderLeads"><option value="">Anyone</option></select>
       <select id="f-biz-f" aria-label="Filter by business type" data-change="renderLeads"><option value="">Any business</option></select>
     </div>
     <div class="tools">
@@ -147,7 +167,7 @@
     <div id="sources"></div>
     <div class="sec-label">Why leads say no</div>
     <div class="bars" id="reasons"></div>
-    <div class="export">
+    <div class="export export-only">
       <button class="btn-ghost" data-action="exportCSV">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>
         Export all leads (CSV)
@@ -167,12 +187,19 @@
     <div class="lead-list" id="m-list"></div>
   </section>
 
+  <!-- TEAM -->
+  <section id="p-team" class="panel" aria-label="Team">
+    <div class="team-head"><div class="sec-label big">Team <small id="c-team"></small></div><button type="button" class="btn-sm" data-action="openTeammate">Add teammate</button></div>
+    <p class="team-note">Give each person a login ID and password. They can change their password after signing in. If someone forgets theirs, deactivate the old login and create a new one.</p>
+    <div class="lead-list" id="l-team"></div>
+  </section>
+
   <!-- CLIENTS -->
   <section id="p-clients" class="panel" aria-label="Clients">
     <div class="sec-label">Won clients <small id="c-won"></small></div>
     <div class="lead-list" id="l-won"></div>
-    <div class="sec-label">Rejected leads <small id="c-rej"></small></div>
-    <div class="lead-list" id="l-rej"></div>
+    <div class="sec-label not-support">Rejected leads <small id="c-rej"></small></div>
+    <div class="lead-list not-support" id="l-rej"></div>
   </section>
 </main>
 
@@ -209,19 +236,20 @@
       <div class="chips" id="f-cursw" role="group" aria-labelledby="cursw-l"></div>
       <div class="m-add pad-top-8"><input id="f-cursw-new" type="text" placeholder="Add other software" aria-label="Add other software" data-enter="swChip"><button type="button" class="btn-sm ghost-add" data-action="swChip">Add</button></div>
     </div>
-    <div class="field"><label for="f-sw">Software interested in</label><input id="f-sw" type="text" placeholder="Weaving ERP, Billing, Mobile app…" list="sw-list"><datalist id="sw-list"><option>Weaving ERP</option><option>Billing</option><option>Accounting</option><option>Dyeing</option><option>Mobile app</option></datalist></div>
-    <div class="two">
+    <div class="field staff-only"><label for="f-sw">Software interested in</label><input id="f-sw" type="text" placeholder="Weaving ERP, Billing, Mobile app…" list="sw-list"><datalist id="sw-list"><option>Weaving ERP</option><option>Billing</option><option>Accounting</option><option>Dyeing</option><option>Mobile app</option></datalist></div>
+    <div class="two staff-only">
       <div class="field"><label for="f-src">Lead source</label>
         <select id="f-src"><option>Reference</option><option>Cold call</option><option>Walk-in</option><option>Exhibition</option><option>Website</option><option>Social media</option><option>Existing client</option><option>Other</option></select></div>
       <div class="field"><label for="f-ref">Referred by</label><select id="f-ref" data-change="newOpt"></select><input class="newin" id="f-ref-new" type="text" placeholder="New reference giver" aria-label="New reference giver name"></div>
     </div>
-    <div class="field"><span class="flabel" id="temp-l">How interested?</span>
+    <div class="field staff-only"><span class="flabel" id="temp-l">How interested?</span>
       <div class="seg" role="group" aria-labelledby="temp-l" id="f-temp-seg">
         <button type="button" data-v="hot" data-action="seg">Hot</button><button type="button" data-v="warm" data-action="seg">Warm</button><button type="button" data-v="cold" data-action="seg">Cold</button>
       </div></div>
-    <div class="field"><label for="f-val">Expected deal value ₹</label><input id="f-val" type="number" inputmode="numeric" min="0" placeholder="50000"></div>
+    <div class="field staff-only value-only"><label for="f-val">Expected deal value ₹</label><input id="f-val" type="number" inputmode="numeric" min="0" placeholder="50000"></div>
 
-    <div class="grp">
+    <div class="grp staff-only">
+      <div class="field mgr-only" id="f-as-wrap"><label for="f-as">Assigned to</label><select id="f-as"></select></div>
       <div class="field"><label for="f-st">Status</label>
         <select id="f-st" data-change="formToggle">
           <option value="call">To call</option><option value="demo">Demo scheduled</option><option value="given">Demo given</option><option value="changes">Changes requested</option><option value="redemo">Re-demo scheduled</option><option value="closed">Won</option><option value="rejected">Rejected</option>
@@ -235,8 +263,9 @@
           <div class="field"><label for="f-dtype">Demo type</label><select id="f-dtype"><option value="offline">Offline</option><option value="online">Online</option></select></div>
           <div class="field"><label for="f-loc">Place or meeting link</label><input id="f-loc" type="text" placeholder="Office / Meet link"></div>
         </div>
+        <div class="field" id="f-demoby-wrap"><label for="f-demoby">Demo given by</label><select id="f-demoby"></select></div>
       </div>
-      <div id="f-won-wrap">
+      <div id="f-won-wrap" class="value-only">
         <div class="two">
           <div class="field"><label for="f-pay">Payment</label><select id="f-pay"><option value="cheque">Cheque</option><option value="cash">Cash</option><option value="upi">UPI / Bank</option></select></div>
           <div class="field"><label for="f-amt">Amount ₹</label><input id="f-amt" type="number" inputmode="numeric" min="0"></div>
@@ -280,6 +309,7 @@
         <div class="field"><label for="u-dtype">Demo type</label><select id="u-dtype"><option value="offline">Offline</option><option value="online">Online</option></select></div>
         <div class="field"><label for="u-loc">Place or link</label><input id="u-loc" type="text"></div>
       </div>
+      <div class="field" id="u-demoby-wrap"><label for="u-demoby">Demo given by</label><select id="u-demoby"></select></div>
     </div>
     <div id="u-won-wrap">
       <div class="two">
@@ -334,6 +364,41 @@
     <button class="btn-ghost" id="me-leads" data-action="mLeads">Show these leads</button>
     <button class="btn-danger" id="me-del" data-action="mDel">Delete</button>
     <button class="btn-ghost" data-action="close" data-arg="mOv">Cancel</button>
+  </div>
+</div>
+
+<!-- TEAMMATE (add + edit) -->
+<div class="overlay" id="teamOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="t-title">Add teammate</div>
+    <input type="hidden" id="t-uid">
+    <div class="field"><label for="t-name">Name</label><input id="t-name" type="text" required autocomplete="off" placeholder="Priya Shah" aria-describedby="t-name-err"><div class="err" id="t-name-err">Enter their name</div></div>
+    <div class="field" id="t-id-wrap"><label for="t-id">Login ID</label><input id="t-id" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="priya" aria-describedby="t-id-help t-id-err"><div class="help" id="t-id-help">3–30 characters: letters, numbers, dot, dash or underscore. It can't be changed later.</div><div class="err" id="t-id-err">Use 3–30 letters, numbers, dots, dashes or underscores</div></div>
+    <div class="field" id="t-pass-wrap"><label for="t-pass">Password</label><input id="t-pass" type="text" required autocomplete="off" spellcheck="false" aria-describedby="t-pass-help t-pass-err"><div class="help" id="t-pass-help">At least 6 characters. Share it with them privately.</div><div class="err" id="t-pass-err">Use at least 6 characters</div></div>
+    <div class="field"><label for="t-role">Role</label><select id="t-role" data-change="teamRole"></select><div class="help" id="t-role-desc"></div></div>
+    <div class="field" id="t-ref-wrap"><label for="t-ref">Their name on leads (Referred by)</label><select id="t-ref"></select><div class="help">Leads with this reference giver become visible to them.</div></div>
+    <div class="field" id="t-active-wrap"><span class="flabel" id="t-active-l">Login</span>
+      <div class="seg" role="group" aria-labelledby="t-active-l" id="t-active"><button type="button" data-v="on" data-action="teamActive">Active</button><button type="button" data-v="off" data-action="teamActive">Deactivated</button></div></div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" data-action="close" data-arg="teamOv">Cancel</button>
+      <button class="btn-primary" id="t-save" data-action="saveTeammate">Create login</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY ACCOUNT -->
+<div class="overlay" id="acctOv">
+  <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="ac-name" tabindex="-1">
+    <div class="handle"></div>
+    <div class="acct-head"><span class="av av-lg" id="ac-av" aria-hidden="true"></span><div><div class="d-name" id="ac-name"></div><div class="d-co" id="ac-meta"></div></div></div>
+    <button class="btn-ghost mob-team" id="ac-team" data-action="goTeam">Team</button>
+    <button class="btn-ghost mob-team" id="ac-masters" data-action="goMasters">Masters</button>
+    <div class="sec-label flush">Change password</div>
+    <div class="field"><label for="ac-cur">Current password</label><input id="ac-cur" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" autocomplete="new-password" aria-describedby="ac-err"><div class="err" id="ac-err"></div></div>
+    <button class="btn-ghost" data-action="changePass">Change password</button>
+    <button class="btn-danger" data-action="signOut">Sign out</button>
   </div>
 </div>
 

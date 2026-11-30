@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Texora Demo Tracker: who can read and change what.
+// Role lists here must match src/domain/roles.ts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userPath(id) { return /databases/$(database)/documents/users/$(id); }
+    function isUser() { return signedIn() && exists(userPath(uid())); }
+    function profile() { return get(userPath(uid())).data; }
+    function hasRole(roles) { return isUser() && profile().active == true && profile().role in roles; }
+
+    // Fields this write changes on an existing document.
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function keeps(keys) { return !changed().hasAny(keys); }
+    function statusIn(allowed) { return !changed().hasAny(['st']) || request.resource.data.st in allowed; }
+
+    // Who owns the app. Readable by anyone so the sign-in page knows whether first-run setup is needed.
+    match /meta/owner {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == uid()
+        && getAfter(userPath(uid())).data.role == 'owner';
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (userId == uid()
+        || hasRole(['owner', 'admin', 'sales', 'demo', 'support', 'viewer']));
+
+      allow create: if
+        // First run: the very first person claims Owner, in the same write that creates meta/owner.
+        (signedIn() && userId == uid()
+          && request.resource.data.role == 'owner'
+          && !exists(/databases/$(database)/documents/meta/owner)
+          && getAfter(/databases/$(database)/documents/meta/owner).data.uid == uid())
+        || (hasRole(['owner']) && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'])
+        || (hasRole(['admin']) && request.resource.data.role in ['sales', 'demo', 'support', 'partner']);
+
+      allow update: if
+        // Owner edits their own profile but can never demote or deactivate themselves.
+        (hasRole(['owner']) && userId == uid()
+          && request.resource.data.role == 'owner' && request.resource.data.active == true)
+        || (hasRole(['owner']) && resource.data.role != 'owner'
+          && request.resource.data.role in ['admin', 'sales', 'demo', 'support', 'partner', 'viewer'])
+        || (hasRole(['admin']) && userId != uid()
+          && resource.data.role in ['sales', 'demo', 'support', 'partner']
+          && request.resource.data.role in ['sales', 'demo', 'support', 'partner']);
+
+      // Logins are deactivated, never deleted, so their history stays readable.
+      allow delete: if false;
+    }
+
+    match /leads/{leadId} {
+      allow read: if hasRole(['owner', 'admin', 'viewer'])
+        || (hasRole(['sales']) && resource.data.assignedTo == uid())
+        || (hasRole(['demo']) && resource.data.demoBy == uid())
+        || (hasRole(['support']) && resource.data.st == 'closed')
+        || (hasRole(['partner']) && resource.data.refUid == uid());
+
+      allow create: if hasRole(['owner', 'admin'])
+        || (hasRole(['sales'])
+          && request.resource.data.assignedTo == uid()
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.st in ['call', 'demo', 'rejected'])
+        || (hasRole(['partner'])
+          && request.resource.data.refUid == uid()
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.st == 'call'
+          && request.resource.data.get('assignedTo', null) == null);
+
+      allow update: if hasRole(['owner', 'admin'])
+        || (hasRole(['sales']) && resource.data.assignedTo == uid()
+          && keeps(['assignedTo', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
+          && statusIn(['call', 'demo', 'rejected']))
+        || (hasRole(['demo']) && resource.data.demoBy == uid()
+          && keeps(['assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
+          && statusIn(['demo', 'given', 'changes', 'redemo', 'rejected']))
+        || (hasRole(['support']) && resource.data.st == 'closed'
+          && keeps(['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val']));
+
+      allow delete: if hasRole(['owner']);
+    }
+
+    match /masters/{id} {
+      allow read: if hasRole(['owner', 'admin', 'sales', 'demo', 'support', 'partner', 'viewer']);
+      allow create: if hasRole(['owner', 'admin', 'sales', 'partner']);
+      allow update, delete: if hasRole(['owner', 'admin']);
+    }
+  }
+}

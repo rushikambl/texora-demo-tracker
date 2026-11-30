@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
     ? { outDir: '.e2e', emptyOutDir: true }
     : { outDir: 'docs', emptyOutDir: true },
   resolve: mode === 'e2e'
-    ? { alias: { 'firebase/app': mock('./tests/e2e/firebase-app.ts'), 'firebase/firestore': mock('./tests/e2e/firebase-firestore.ts') } }
+    ? { alias: { 'firebase/app': mock('./tests/e2e/firebase-app.ts'), 'firebase/firestore': mock('./tests/e2e/firebase-firestore.ts'), 'firebase/auth': mock('./tests/e2e/firebase-auth.ts') } }
     : {},
   test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
 }));
