@@ -179,3 +179,4 @@ body.bulk-on .fab{display:none}
 /* fixes after review */
 body.role-owner .bulk .owner-only{align-items:center;justify-content:center}
 @media (min-width:1024px){ #f-sort{display:none} }
+body.role-partner .filter-bar,body.role-partner .filters,body.role-partner .lead-thead .sel,body.role-partner .lr .sel{display:none!important}
