@@ -113,6 +113,17 @@ describe('leads never carry phone or money again', () => {
   });
 });
 
+describe('Texora firm on a lead', () => {
+  it('a salesperson can record the firm once, but not move it', async () => {
+    await assertSucceeds(updateDoc(doc(as('sales'), 'leads', 'L1'), { texoraFirm: '4821', texoraAt: 1 }));
+    await assertFails(updateDoc(doc(as('sales'), 'leads', 'L1'), { texoraFirm: '9999' }));
+    await assertSucceeds(updateDoc(doc(as('owner'), 'leads', 'L1'), { texoraFirm: '9999' }));
+  });
+  it('a demo specialist cannot set it', async () => {
+    await assertFails(updateDoc(doc(as('demo'), 'leads', 'L1'), { texoraFirm: '4821' }));
+  });
+});
+
 describe('company details', () => {
   it('everyone signed in reads them; only Owner and Admin save them', async () => {
     await assertSucceeds(getDoc(doc(as('viewer'), 'meta', 'settings')));
