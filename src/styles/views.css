@@ -46,5 +46,5 @@
   .sheet{max-width:560px}
   .lead-list{border:1px solid var(--line);border-radius:var(--r);margin:0 16px;width:calc(100% - 32px)}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* Reduced motion lives in feel.css: fades stay, sliding goes. */
 

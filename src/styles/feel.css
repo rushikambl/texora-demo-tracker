@@ -1,0 +1,59 @@
+/* How the app responds to touch: press feedback, sheet dragging, see-through bars, motion preferences */
+
+/* 1. Respond on press, not on release. */
+button,.lead-row,.chip,.tab,.menu-row,.rp-card,.pc-main,.drop,.sb-item{-webkit-tap-highlight-color:transparent}
+button:not(:disabled),.chip,.menu-row,.rp-card,.drop{transition-property:transform,background-color,border-color,color,opacity;transition-duration:100ms;transition-timing-function:ease-out}
+.btn-primary:active,.btn-ghost:active,.btn-danger:active,.btn-sm:active,.chip:active,.seg button:active,.fab:active,.sb-add:active,.icon-btn:active,.pc-move:active,.drop:active{transform:scale(.97)}
+.tab:active svg{transform:scale(.9);transition:transform 100ms ease-out}
+.fab:active{transform:scale(.96)}
+/* Rows and cards fill the width, so they darken instead of shrinking. */
+.lead-row:active,.menu-row:active,.sb-item:active,.cmd-row:active{background:var(--line)}
+.rp-card:active,.pc:active{background:var(--line);border-color:var(--line2)}
+
+/* 2. Sheets on phones: the bar at the top can be pulled down to close. */
+.sheet .handle{position:relative;touch-action:none;cursor:grab}
+.sheet .handle::after{content:"";position:absolute;inset:-14px -60px}
+.sheet .sheet-title{touch-action:none}
+.sheet.dragging{transition:none!important;cursor:grabbing}
+.overlay.dragging{transition:none}
+
+/* 4. Phones: the top bar and bottom tabs are see-through, and the list scrolls underneath. */
+@media (max-width:1023px){
+  .hdr{position:sticky;top:0;z-index:50;background:rgba(23,24,27,.78);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+  .tabs{background:rgba(23,24,27,.78);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .hdr,.tabs{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast:more){
+  .hdr,.tabs{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .hdr{border-bottom-color:var(--line2)}.tabs{border-top-color:var(--line2)}
+}
+
+/* 5. The board's move menu opens next to the card it belongs to (desktop). */
+.overlay.popover{background:transparent;align-items:flex-start;justify-content:flex-start}
+.overlay.popover .sheet{position:fixed;width:280px;max-width:calc(100vw - 32px);height:auto;max-height:70vh;padding:0 12px 4px;border:1px solid var(--line2);border-radius:var(--r-card);box-shadow:0 12px 32px rgba(0,0,0,.55);transform:scale(.96);opacity:0;transition:transform 160ms cubic-bezier(.32,.72,0,1),opacity 120ms ease-out}
+.overlay.popover.open .sheet{transform:scale(1);opacity:1}
+.overlay.popover .sheet-title{margin:0 -12px 8px;padding:12px 12px 8px;font-size:14px;font-weight:600}
+.overlay.popover .sheet-sub{margin:-4px 0 8px;font-size:12px}
+.overlay.popover .sheet-actions{display:none}
+.overlay.popover .mv-list{margin-bottom:8px}
+.overlay.popover .menu-row{min-height:40px;font-size:14px;padding:0 12px}
+
+/* 6. A card being dragged on the board. */
+.pc.can-drag{cursor:grab;touch-action:pan-x pan-y}
+.pc-ghost{position:fixed;z-index:300;pointer-events:none;margin:0;box-shadow:0 16px 40px rgba(0,0,0,.6);border-color:#4A4E56;background:var(--card2);transform-origin:var(--ox) var(--oy);will-change:transform}
+.pc-ghost.back{transition:transform 260ms cubic-bezier(.32,.72,0,1),opacity 200ms ease-out}
+.pc.lifted{opacity:.35}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+
+/* 3. Reduced motion: no sliding or scaling, but keep short fades so changes are still visible. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;scroll-behavior:auto!important}
+  :active{transform:none!important}
+  .sheet,.overlay.open .sheet,.overlay.popover .sheet{transform:none!important;opacity:0;transition:opacity 180ms ease!important}
+  .overlay.open .sheet{opacity:1}
+  .toast{transform:translateX(-50%)!important;opacity:0;transition:opacity 180ms ease!important}
+  .toast.show{opacity:1}
+  .pc-ghost.back{transition:opacity 150ms ease!important}
+}
