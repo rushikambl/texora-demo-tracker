@@ -12,6 +12,7 @@ export interface Firm extends FirmState {
   city?: string;
   state?: string;
   demo_start?: string | null;
+  demo_days?: number | string | null;
   licence_start?: string | null;
   licence_end?: string | null;
   created_at?: string;
@@ -27,12 +28,13 @@ export const ONBOARDING: { key: string; label: string; short: string }[] = [
   { key: 'daily', label: 'Using Texora every day', short: 'Daily use' },
 ];
 
-export type FirmFilter = 'all' | 'demo' | 'ending' | 'live' | 'renewal' | 'locked';
+export type FirmFilter = 'all' | 'demo' | 'ending' | 'over' | 'live' | 'renewal' | 'locked';
 
 export const FIRM_FILTERS: { key: FirmFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'demo', label: 'On demo' },
   { key: 'ending', label: 'Demo ending' },
+  { key: 'over', label: 'Demo over' },
   { key: 'live', label: 'Live' },
   { key: 'renewal', label: 'Renewal due' },
   { key: 'locked', label: 'Locked' },
@@ -46,8 +48,9 @@ export const inFilter = (f: Firm, k: FirmFilter): boolean => {
   switch (k) {
     case 'all': return true;
     case 'locked': return locked(f);
-    case 'demo': return !locked(f) && f.plan === 'demo';
-    case 'ending': return f.plan === 'demo' && d != null && d <= 3;
+    case 'demo': return !locked(f) && f.plan === 'demo' && (d == null || d >= 0);
+    case 'ending': return !locked(f) && f.plan === 'demo' && d != null && d >= 0 && d <= 3;
+    case 'over': return !locked(f) && f.plan === 'demo' && d != null && d < 0;
     case 'live': return !locked(f) && f.plan === 'live';
     case 'renewal': return f.plan === 'live' && d != null && d <= 30;
     default: return false;
@@ -79,6 +82,15 @@ export const leadsByFirm = (leads: Lead[]): Map<string, Lead> => {
   const m = new Map<string, Lead>();
   leads.forEach((l) => { if (l.texoraFirm) m.set(cleanFirmCode(l.texoraFirm), l); });
   return m;
+};
+
+/** The day a demo ends (or ended): start plus its days. */
+export const demoEnd = (f: Firm): string => {
+  const days = Number(f.demo_days) || 0;
+  if (f.plan !== 'demo' || !f.demo_start || days <= 0) return '';
+  const d = new Date(`${f.demo_start.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 };
 
 /** Short state label for a list row. */
