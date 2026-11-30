@@ -1,30 +1,54 @@
-// In-memory stand-in for Firestore used by the e2e build. Seeds a few leads so every screen has data.
+// In-memory stand-in for Firestore used by the e2e build. Seeds leads and a team so every screen has data.
 type Doc = Record<string, unknown>;
 type Snap = { docs: { id: string; data: () => Doc }[] };
+type DocSnap = { exists: () => boolean; data: () => Doc | undefined; id: string };
 export type FirestoreError = { code: string };
+type Where = { field: string; value: unknown };
+export type Query = { c: string; w?: Where };
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const DAY = 86400000;
 const NOW = Date.now();
+const O = 'u-owner';
+const S = 'u-sales';
+const D = 'u-demo';
 
 const db: Record<string, Record<string, Doc>> = {
   leads: {
-    a: { name: 'Ankitbhai', co: 'Aarohi Group', ph: '9825351777', accountant: 'Pintu', curSw: 'Equal + Chandni', biz: 'Rapier', src: 'Reference', ref: 'Alpeshbhai', temp: 'hot', val: 60000, st: 'demo', dd: day(0), dt: '11:30', dtype: 'offline', loc: 'Ring Road office', createdAt: NOW - 3 * DAY, touchedAt: NOW - DAY, act: [{ k: 'created', x: 'Lead added from Reference (Alpeshbhai)', t: NOW - 3 * DAY }] },
-    b: { name: 'Vibhorbhai', co: 'Aarvi Group', ph: '9825572748', accountant: 'Hardik', curSw: 'Equal', biz: 'Rapier', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(-2), createdAt: NOW - 5 * DAY, touchedAt: NOW - 3 * DAY, act: [] },
-    c: { name: 'Satishbhai', co: 'Anjanisuta Creation', ph: '9825111133', accountant: 'Vicky', biz: 'Airjet', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(0), createdAt: NOW - 9 * DAY, touchedAt: NOW - 9 * DAY, act: [] },
-    d: { name: 'Jitubhai', co: 'ARJ Group', ph: '9227121322', accountant: 'Ankit', curSw: 'Syspro + Empire', biz: 'Rapier', src: 'Exhibition', st: 'given', givenAt: NOW - 2 * DAY, fu: day(2), createdAt: NOW - 12 * DAY, touchedAt: NOW - 2 * DAY, act: [] },
-    e: { name: 'Vipul Mehta', co: 'Mehta Jari', ph: '9427788990', src: 'Reference', st: 'closed', pay: 'cash', amt: 25000, cd: day(-345), createdAt: NOW - 400 * DAY, act: [] },
+    a: { name: 'Ankitbhai', co: 'Aarohi Group', ph: '9825351777', accountant: 'Pintu', curSw: 'Equal + Chandni', biz: 'Rapier', src: 'Reference', ref: 'Alpeshbhai', temp: 'hot', val: 60000, st: 'demo', dd: day(0), dt: '11:30', dtype: 'offline', loc: 'Ring Road office', assignedTo: S, demoBy: D, createdAt: NOW - 3 * DAY, touchedAt: NOW - DAY, act: [{ k: 'created', x: 'Lead added from Reference (Alpeshbhai)', t: NOW - 3 * DAY, by: 'Rushi' }] },
+    b: { name: 'Vibhorbhai', co: 'Aarvi Group', ph: '9825572748', accountant: 'Hardik', curSw: 'Equal', biz: 'Rapier', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(-2), assignedTo: S, createdAt: NOW - 5 * DAY, touchedAt: NOW - 3 * DAY, act: [] },
+    c: { name: 'Satishbhai', co: 'Anjanisuta Creation', ph: '9825111133', accountant: 'Vicky', biz: 'Airjet', src: 'Reference', ref: 'Alpeshbhai', temp: 'warm', st: 'call', fu: day(0), assignedTo: O, createdAt: NOW - 9 * DAY, touchedAt: NOW - 9 * DAY, act: [] },
+    d: { name: 'Jitubhai', co: 'ARJ Group', ph: '9227121322', accountant: 'Ankit', curSw: 'Syspro + Empire', biz: 'Rapier', src: 'Exhibition', st: 'given', givenAt: NOW - 2 * DAY, fu: day(2), assignedTo: O, createdAt: NOW - 12 * DAY, touchedAt: NOW - 2 * DAY, act: [] },
+    e: { name: 'Vipul Mehta', co: 'Mehta Jari', ph: '9427788990', src: 'Reference', st: 'closed', pay: 'cash', amt: 25000, cd: day(-345), assignedTo: O, createdAt: NOW - 400 * DAY, act: [] },
     f: { name: 'Raj Gupta', co: 'Gupta Yarns', ph: '9822222222', src: 'Cold call', st: 'rejected', rejectReason: 'Too expensive', lostAt: NOW - 2 * DAY, createdAt: NOW - 6 * DAY, act: [] },
   },
   masters: {},
+  users: {
+    [O]: { name: 'Rushi Kamble', loginId: 'rushi', role: 'owner', active: true },
+    [S]: { name: 'Priya Shah', loginId: 'priya', role: 'sales', active: true },
+    [D]: { name: 'Karan Mehta', loginId: 'karan', role: 'demo', active: true },
+    'u-partner': { name: 'Alpeshbhai', loginId: 'alpesh', role: 'partner', active: true, refName: 'Alpeshbhai' },
+    'u-viewer': { name: 'CA Office', loginId: 'ca', role: 'viewer', active: true },
+  },
+  meta: { owner: { uid: O } },
 };
-const listeners: Record<string, ((s: Snap) => void)[]> = {};
+const listeners: { q: Query; fn: (s: Snap) => void }[] = [];
 let counter = 0;
 
-const emit = (c: string) => {
-  const snap: Snap = { docs: Object.entries(db[c]).map(([id, d]) => ({ id, data: () => structuredClone(d) })) };
-  (listeners[c] || []).forEach((fn) => setTimeout(() => fn(snap), 5));
+const matches = (q: Query, d: Doc) => !q.w || d[q.w.field] === q.w.value;
+const snapOf = (q: Query): Snap => ({
+  docs: Object.entries(db[q.c] || {}).filter(([, d]) => matches(q, d)).map(([id, d]) => ({ id, data: () => structuredClone(d) })),
+});
+const emit = (c: string) => listeners.filter((l) => l.q.c === c).forEach((l) => setTimeout(() => l.fn(snapOf(l.q)), 5));
+const asQuery = (x: string | Query): Query => (typeof x === 'string' ? { c: x } : x);
+
+const apply = (c: string, id: string, data: Doc) => {
+  const d = db[c][id];
+  Object.entries(data).forEach(([k, v]) => {
+    const u = v as { __union?: unknown } | null;
+    d[k] = u && typeof u === 'object' && '__union' in u ? [...((d[k] as unknown[]) || []), u.__union] : v;
+  });
 };
 
 export const getFirestore = (): object => ({});
@@ -33,15 +57,27 @@ export const persistentLocalCache = (o?: unknown): unknown => o;
 export const persistentMultipleTabManager = (): object => ({});
 export const collection = (_db: unknown, name: string): string => name;
 export const doc = (_db: unknown, c: string, id: string): [string, string] => [c, id];
+export const where = (field: string, _op: string, value: unknown): Where => ({ field, value });
+export const query = (c: string, w?: Where): Query => ({ c, w });
 export const arrayUnion = (x: unknown) => ({ __union: x });
-export const onSnapshot = (c: string, fn: (s: Snap) => void): void => { (listeners[c] ||= []).push(fn); emit(c); };
-export const addDoc = async (c: string, data: Doc): Promise<void> => { db[c][`n${++counter}`] = structuredClone(data); emit(c); };
-export const updateDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => {
-  const d = db[c][id];
-  Object.entries(data).forEach(([k, v]) => {
-    const u = v as { __union?: unknown } | null;
-    d[k] = u && typeof u === 'object' && '__union' in u ? [...((d[k] as unknown[]) || []), u.__union] : v;
-  });
-  emit(c);
+export const onSnapshot = (q: string | Query, fn: (s: Snap) => void): void => {
+  const qq = asQuery(q);
+  listeners.push({ q: qq, fn });
+  setTimeout(() => fn(snapOf(qq)), 5);
 };
+export const getDoc = async ([c, id]: [string, string]): Promise<DocSnap> => ({
+  id, exists: () => !!db[c]?.[id], data: () => (db[c]?.[id] ? structuredClone(db[c][id]) : undefined),
+});
+export const setDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { (db[c] ||= {})[id] = structuredClone(data); emit(c); };
+export const addDoc = async (c: string, data: Doc): Promise<void> => { db[c][`n${++counter}`] = structuredClone(data); emit(c); };
+export const updateDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { apply(c, id, data); emit(c); };
 export const deleteDoc = async ([c, id]: [string, string]): Promise<void> => { delete db[c][id]; emit(c); };
+export const writeBatch = () => {
+  const ops: (() => void)[] = [];
+  const touched = new Set<string>();
+  return {
+    set: ([c, id]: [string, string], data: Doc) => { ops.push(() => { (db[c] ||= {})[id] = structuredClone(data); }); touched.add(c); },
+    update: ([c, id]: [string, string], data: Doc) => { ops.push(() => apply(c, id, data)); touched.add(c); },
+    commit: async () => { ops.forEach((o) => o()); touched.forEach(emit); },
+  };
+};
