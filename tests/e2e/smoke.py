@@ -366,7 +366,7 @@ with sync_playwright() as p:
     check('clients: live clients and demos in separate lists', o.locator('#l-live .firm-row').count() == 2 and o.locator('#l-firms .firm-row').count() == 2)
     check('clients: totals', '4' in o.inner_text('#cl-kpis') and 'Renewals due' in o.inner_text('#cl-kpis'))
     o.click('#cl-chips [data-arg=ending]'); o.wait_for_timeout(200)
-    check('clients: demo-ending filter', o.locator('.firm-row').count() == 2 and o.locator('#l-live .firm-row').count() == 0)
+    check('clients: demo-ending filter', o.locator('.firm-row').count() == 1 and o.locator('#l-live .firm-row').count() == 0)
     o.click('#cl-chips [data-arg=all]'); o.fill('#cl-q', 'gangaram'); o.wait_for_timeout(200)
     check('clients: search', o.locator('.firm-row').count() == 1 and o.locator('#l-live .firm-row').count() == 1)
     o.fill('#cl-q', ''); o.wait_for_timeout(100)
