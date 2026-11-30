@@ -56,6 +56,9 @@ export interface Lead {
   lastCall?: number;
   rejectReason?: string | null;
   rejectNotes?: string | null;
+  /** Texora firm code of this lead's demo or live account. */
+  texoraFirm?: string | null;
+  texoraAt?: number;
   accountant?: string;
   /** Software the lead uses today, e.g. "Equal + Chandni". */
   curSw?: string;

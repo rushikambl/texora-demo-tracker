@@ -45,6 +45,7 @@ import './sheets/masterSheet';
 import './views/bulk';
 import './views/search';
 import './sheets/importSheet';
+import './sheets/texoraSheet';
 
 const renderAll = (): void => {
   renderToday();
