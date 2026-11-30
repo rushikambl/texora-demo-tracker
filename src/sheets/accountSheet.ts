@@ -7,7 +7,7 @@ import { toast } from '../ui/toast';
 import { el, input, setVal, show } from '../utils/dom';
 import { initials } from '../utils/format';
 import { authMessage } from '../views/auth';
-import { go } from '../views/nav';
+import { go, mobileTabs } from '../views/nav';
 
 /** Put the signed-in person's name and role everywhere it appears. */
 export const fillAccount = (): void => {
@@ -19,9 +19,11 @@ export const fillAccount = (): void => {
   el('ac-name').textContent = u.name;
   el('ac-meta').textContent = `${ROLES[u.role].label}, login ID ${u.loginId}`;
   const tabs = tabsFor(u.role);
+  const clientsHidden = tabs.includes('clients') && !mobileTabs(tabs).includes('clients');
+  show('ac-clients', clientsHidden, 'flex');
   show('ac-team', tabs.includes('team'), 'flex');
   show('ac-masters', tabs.includes('masters'), 'flex');
-  el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters');
+  el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters') && !clientsHidden;
 };
 
 const passError = (msg: string): void => {
@@ -37,6 +39,7 @@ on({
     openSheet('acctOv');
   },
   goTeam: () => { closeSheet('acctOv'); go('team'); },
+  goClients: () => { closeSheet('acctOv'); go('clients'); },
   goMasters: () => { closeSheet('acctOv'); go('masters'); },
   changePass: async (b) => {
     const cur = input('ac-cur').value;
