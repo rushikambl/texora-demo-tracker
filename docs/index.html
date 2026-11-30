@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <script type="module" crossorigin src="./assets/index-D2DZGQ8Z.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D8fsS17h.css">
+  <script type="module" crossorigin src="./assets/index-lty3niQC.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-OTVYzT_8.css">
 </head>
 <body class="booting">
 <div class="auth" id="auth" role="main" aria-labelledby="auth-title">
@@ -261,9 +261,17 @@
 
   <!-- TEAM -->
   <section id="p-team" class="panel" aria-label="Team">
-    <div class="team-head"><div class="team-count"><span class="mob-only">Team</span><small id="c-team"></small></div><button type="button" class="btn-sm" data-action="openTeammate">Add teammate</button></div>
-    <p class="team-note">Forgot a password? Deactivate the old login and create a new one.</p>
-    <div class="lead-list" id="l-team"></div>
+    <div class="seg team-views owner-only" role="group" aria-label="Show" id="team-view"><button type="button" data-v="people" data-action="teamView" aria-pressed="true">People</button><button type="button" data-v="roles" data-action="teamView" aria-pressed="false">Roles</button></div>
+    <div id="team-people">
+      <div class="team-head"><div class="team-count"><span class="mob-only">Team</span><small id="c-team"></small></div><button type="button" class="btn-sm" data-action="openTeammate">Add teammate</button></div>
+      <p class="team-note">Forgot a password? Deactivate the old login and create a new one.</p>
+      <div class="lead-list" id="l-team"></div>
+    </div>
+    <div id="team-roles" style="display:none">
+      <div class="team-head"><div class="team-count">Roles <small id="c-roles"></small></div><button type="button" class="btn-sm" data-action="openRole">New role</button></div>
+      <p class="team-note">Make your own roles and choose which modules each one can use. Lead access follows the role it works like.</p>
+      <div class="lead-list" id="l-roles"></div>
+    </div>
   </section>
 
   <!-- CLIENTS -->
@@ -466,6 +474,25 @@
     <div class="sheet-actions">
       <button class="btn-ghost" data-action="close" data-arg="teamOv">Cancel</button>
       <button class="btn-primary" id="t-save" data-action="saveTeammate">Create login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROLE (add + edit) -->
+<div class="overlay" id="roleOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="r-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="r-title">New role</div>
+    <input type="hidden" id="r-id">
+    <div class="field"><label for="r-name">Role name</label><input id="r-name" type="text" required maxlength="40" autocomplete="off" placeholder="Support lead" aria-describedby="r-name-err"><div class="err" id="r-name-err">Use 2–40 characters</div></div>
+    <div class="field"><label for="r-base">Works like</label><select id="r-base" data-change="roleBase"></select><div class="help" id="r-base-desc"></div></div>
+    <div class="field"><span class="flabel">Modules</span>
+      <div class="mod-grid" id="r-mods"></div></div>
+    <p class="team-note r-holders" id="r-holders"></p>
+    <div class="sheet-actions">
+      <button class="btn-danger" id="r-del" data-action="deleteRole">Delete</button>
+      <button class="btn-ghost" data-action="close" data-arg="roleOv">Cancel</button>
+      <button class="btn-primary" id="r-save" data-action="saveRole">Save role</button>
     </div>
   </div>
 </div>
