@@ -29,7 +29,7 @@ import { showAuth, showAuthWait } from './views/auth';
 import { renderClients, startClients } from './views/clients';
 import { startTickets } from './views/tickets';
 import { startBilling } from './views/billing';
-import './views/accounts';
+import { startAccounts } from './views/accounts';
 import { renderLeads } from './views/leads';
 import { renderMasters } from './views/masters';
 import { applyNav, go, onTabChange } from './views/nav';
@@ -126,7 +126,7 @@ const start = (u: AppUser): void => {
   applyNav();
   if (level(u, 'tickets') > 0) void startTickets(); // open count on the sidebar
   if (level(u, 'billing') > 0) void startBilling(); // renewals due on the sidebar
-  if (level(u, 'clients') > 0) void startClients(); // demos ending, on Today
+  if (level(u, 'clients') > 0) { void startClients(); startAccounts(); } // demos ending on Today; inactive firms hidden
   go('today');
 
   let launched = false;
