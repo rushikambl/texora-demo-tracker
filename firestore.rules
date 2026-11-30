@@ -19,6 +19,11 @@ service cloud.firestore {
 
     // Phone, email and money never sit on the lead itself; they live in contacts/ and deals/ below.
     function privateKeys() { return ['ph', 'email', 'val', 'amt', 'pay']; }
+    // A salesperson may record the Texora firm on their lead once (when the demo account is made),
+    // never move it to another firm. Managers can link or change it.
+    function firmLinkOnce() {
+      return !changed().hasAny(['texoraFirm']) || resource.data.get('texoraFirm', null) == null;
+    }
     function createsNoPrivate() { return !request.resource.data.keys().hasAny(privateKeys()); }
     // Removing them is allowed: that is how leads saved before the split get cleaned up.
     function addsNoPrivate() {
@@ -90,13 +95,13 @@ service cloud.firestore {
 
       allow update: if addsNoPrivate() && (hasRole(['owner', 'admin'])
         || (hasRole(['sales']) && resource.data.assignedTo == uid()
-          && keeps(['assignedTo', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
+          && keeps(['assignedTo', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt']) && firmLinkOnce()
           && statusIn(['call', 'demo', 'rejected']))
         || (hasRole(['demo']) && resource.data.demoBy == uid()
-          && keeps(['assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
+          && keeps(['assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt', 'texoraFirm', 'texoraAt'])
           && statusIn(['demo', 'given', 'changes', 'redemo', 'rejected']))
         || (hasRole(['support']) && resource.data.st == 'closed'
-          && keeps(['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val'])));
+          && keeps(['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val', 'texoraFirm', 'texoraAt'])));
 
       allow delete: if hasRole(['owner']);
     }
