@@ -5,7 +5,7 @@ let user: FakeUser | null = uid === 'none' ? null : { uid, email: `${uid}@login.
 const subs: ((u: FakeUser | null) => void)[] = [];
 
 export type User = FakeUser;
-export const getAuth = () => ({ get currentUser() { return user; } });
+export const getAuth = () => ({ get currentUser() { return user ? { ...user, getIdToken: async () => `e2e-token-${user?.uid}` } : null; } });
 export const initializeAuth = getAuth;
 export const indexedDBLocalPersistence = {};
 export const browserLocalPersistence = {};

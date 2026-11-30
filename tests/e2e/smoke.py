@@ -1,6 +1,7 @@
 """Browser smoke test against the e2e build (fake Firebase).
 Run:  npx vite build --mode e2e && python3 tests/e2e/smoke.py
 Needs: pip install playwright (and a Chrome/Chromium binary; set CHROME=/path if not /usr/bin/google-chrome)."""
+import json
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -220,6 +221,44 @@ with sync_playwright() as p:
     check('desktop: drag to Won asks for the deal amount', d.evaluate("document.getElementById('stOv').classList.contains('open')") and d.eval_on_selector('#u-st', 'e=>e.value') == 'closed')
     d.keyboard.press('Escape'); d.wait_for_timeout(300)
 
+    # ---- Texora demo account from a lead (the Texora server is stood in for) ----
+    bridge_calls = []
+    def bridge(route):
+        body = json.loads(route.request.post_data or '{}')
+        bridge_calls.append(body)
+        if body.get('action') == 'create':
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'firm_code': '4821', 'username': 'admin', 'password': 'Kmtr@4729', 'web_url': 'https://texora-cloud.web.app/', 'demo_days': 20, 'linked': False}))
+        else:
+            firms = {c: {'status': 'Active', 'plan': 'demo', 'days_left': 20 if c == '4821' else 12, 'firm_name': 'Khushboo Tex Fab' if c == '1322' else 'Aarvi Group'} for c in body.get('codes', []) if c in ('4821', '1322')}
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'firms': firms}))
+    d.route('**/apis/admin/tracker_bridge.php', bridge)
+    seen = lambda pg, sel: pg.locator(sel).count() > 0 and pg.locator(sel).first.is_visible()
+    d.keyboard.press('l'); d.wait_for_timeout(200)
+    d.keyboard.press('Control+k'); d.wait_for_timeout(300); d.keyboard.type('vibhor'); d.wait_for_timeout(200); d.keyboard.press('Enter'); d.wait_for_timeout(500)
+    check('texora: lead offers a demo account', seen(d, '[data-action=openTexora]') and 'No account yet' in d.inner_text('#d-body'))
+    d.click('[data-action=openTexora]'); d.wait_for_timeout(500)
+    check('texora: form is filled from the lead', d.input_value('#tx-firm') == 'Aarvi Group' and d.input_value('#tx-phone') == '9825572748')
+    d.click('#tx-go'); d.wait_for_timeout(700)
+    sent = [c for c in bridge_calls if c.get('action') == 'create']
+    check('texora: server asked with the login token and lead', len(sent) == 1 and sent[0]['id_token'].startswith('e2e-token-') and sent[0]['lead_id'] and sent[0]['firm_name'] == 'Aarvi Group')
+    check('texora: login shown once', d.text_content('#tx-r-code') == '4821' and d.text_content('#tx-r-pass') == 'Kmtr@4729')
+    href = d.get_attribute('#tx-wa', 'href')
+    check('texora: WhatsApp message carries the login', href.startswith('https://wa.me/919825572748?text=') and 'Kmtr%404729' in href and '4821' in href)
+    d.screenshot(path=f'{OUT}/e2e-texora-account.png')
+    with d.context.expect_page() as wa:
+        d.click('#tx-wa')
+    wa.value.close(); d.wait_for_timeout(500)
+    d.click('#txOv [data-arg=txOv]:has-text("Done")'); d.wait_for_timeout(700)
+    body = d.inner_text('#d-body')
+    check('texora: lead shows the firm and its demo days', 'Firm 4821' in body and 'Demo, 20 days left' in body)
+    check('texora: timeline has the account and the send, never the password', 'Texora demo account created: firm 4821' in body and 'Texora login sent on WhatsApp' in body and 'Kmtr@4729' not in body)
+    check('texora: no second account for the same lead', not seen(d, '[data-action=openTexora]'))
+    d.keyboard.press('Escape'); d.wait_for_timeout(300)
+    d.keyboard.press('Control+k'); d.wait_for_timeout(300); d.keyboard.type('jitu'); d.wait_for_timeout(200); d.keyboard.press('Enter'); d.wait_for_timeout(500)
+    d.click('[data-action=showBox][data-arg=link]'); d.fill('#tx-link-code', '1322'); d.click('[data-action=linkTexora]'); d.wait_for_timeout(700)
+    check('texora: owner links an existing firm', 'Firm 1322' in d.inner_text('#d-body') and 'Khushboo Tex Fab' in d.inner_text('#d-body'))
+    d.keyboard.press('Escape'); d.wait_for_timeout(300)
+
     # ---- Import a CSV with duplicates ----
     d.keyboard.press('l'); d.wait_for_timeout(200)
     d.click('[data-action=openImport]'); d.wait_for_timeout(400)
@@ -273,6 +312,9 @@ with sync_playwright() as p:
     sp.click('#d-body [data-action=openStatus]'); sp.wait_for_timeout(500)
     check('sales: cannot mark Won', sp.evaluate("[...document.querySelectorAll('#u-st option')].filter(o=>!o.disabled).map(o=>o.value).join()") == 'call,demo')
     sp.keyboard.press('Escape'); sp.wait_for_timeout(300)
+    sp.keyboard.press('Control+k'); sp.wait_for_timeout(300); sp.keyboard.type('vibhor'); sp.wait_for_timeout(200); sp.keyboard.press('Enter'); sp.wait_for_timeout(500)
+    check('sales: can create a demo account for own lead, not link one', vis(sp, '[data-action=openTexora]') and not vis(sp, '[data-action=showBox][data-arg=link]'))
+    sp.keyboard.press('Escape'); sp.wait_for_timeout(300)
     check('sales: no import and no company details', not vis(sp, '[data-action=openImport]') and not vis(sp, '.sb-item[data-arg=settings]'))
     sp.keyboard.press('p'); sp.wait_for_timeout(300)
     check('sales: board shows only own leads', sp.locator('#board .pc').count() == 2)
@@ -301,6 +343,7 @@ with sync_playwright() as p:
     vp = as_role('u-viewer')
     check('viewer: lands on the dashboard', vp.inner_text('#pg-title') == 'Dashboard')
     check('viewer: no add button', not vis(vp, '.sb-add'))
+    check('viewer: never offered a Texora account', vp.locator('[data-action=openTexora]').count() == 0)
     vp.keyboard.press('p'); vp.wait_for_timeout(300)
     check('viewer: read-only board', vp.locator('#board .pc').count() > 0 and vp.locator('#board .pc-move').count() == 0 and vp.locator('#board .pc.can-drag').count() == 0 and not vis(vp, '.view-seg'))
     vp.keyboard.press('c'); vp.wait_for_timeout(300)
