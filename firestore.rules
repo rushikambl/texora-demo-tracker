@@ -152,8 +152,10 @@ service cloud.firestore {
     match /accounts/{firmCode} {
       allow read: if isUser() && profile().active == true && lvl('clients') >= 1;
       allow create, update: if isUser() && profile().active == true && lvl('clients') >= 2
-        && request.resource.data.keys().hasOnly(['manager', 'steps', 'notes', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasOnly(['manager', 'inactive', 'steps', 'notes', 'updatedAt', 'updatedBy'])
         && request.resource.data.updatedBy == uid()
+        // Only Full may hide or bring back a client.
+        && (lvl('clients') >= 3 || request.resource.data.get('inactive', false) == (resource == null ? false : resource.data.get('inactive', false)))
         && (lvl('clients') >= 3
           || request.resource.data.get('manager', null) == (resource == null ? null : resource.data.get('manager', null))
           || request.resource.data.get('manager', null) == uid());
