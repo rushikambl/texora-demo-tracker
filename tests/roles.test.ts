@@ -54,7 +54,7 @@ describe('roles', () => {
     expect(tabsFor('owner')).toContain('team');
     expect(tabsFor('sales')).not.toContain('team');
     expect(tabsFor('partner')).toEqual(['leads']);
-    expect(tabsFor('support')).toEqual(['clients']);
+    expect(tabsFor('support')).toEqual(['clients', 'reports']);
   });
 
   it('turns login IDs into private emails and validates them', () => {
