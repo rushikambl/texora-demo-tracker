@@ -22,6 +22,19 @@ export interface AppUser {
   refName?: string | null;
   createdAt?: number;
   createdBy?: string;
+  /** Custom role, when one is given; `role` is then that role's base. */
+  roleId?: string | null;
+  /** Module levels copied from the custom role (0 none to 3 full). */
+  mods?: Partial<Record<string, 0 | 1 | 2 | 3>> | null;
+}
+
+export interface CustomRole {
+  id: string;
+  name: string;
+  /** Built-in role whose lead access this role works like. */
+  base: Role;
+  mods: Partial<Record<string, 0 | 1 | 2 | 3>>;
+  createdAt?: number;
 }
 
 export interface Lead {

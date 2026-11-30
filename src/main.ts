@@ -9,7 +9,7 @@ import './styles/pro.css';
 import './styles/board.css';
 import './styles/feel.css';
 
-import { loadUser, movePrivateFields, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchSettings, watchUsers } from './data/firebase';
+import { loadUser, movePrivateFields, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchRoles, watchSettings, watchUsers } from './data/firebase';
 import { inlinePrivate, mergeLead } from './domain/privacy';
 import { seedMasters } from './data/masterSync';
 import { syncAssignments } from './data/teamSync';
@@ -67,6 +67,10 @@ const setStatus = (kind: 'live' | 'error', label: string, hint = ''): void => {
   el('fb-label').parentElement?.setAttribute('title', hint);
 };
 
+/** Whether a profile change means the app must restart with different rights. */
+const rightsChanged = (a: AppUser, b: AppUser): boolean =>
+  a.role !== b.role || (a.roleId || null) !== (b.roleId || null) || JSON.stringify(a.mods || null) !== JSON.stringify(b.mods || null);
+
 /** Hide what a role may not see, even though the screen never offers it: values and phone numbers. */
 const forRole = (u: AppUser, l: Lead): Lead => {
   if (can(u.role, 'seeValue') && can(u.role, 'seePhone')) return l;
@@ -106,6 +110,7 @@ const start = (u: AppUser): void => {
   body.classList.remove('booting', 'signed-out');
   body.classList.add(`role-${u.role}`);
   body.classList.toggle('is-mgr', u.role === 'owner' || u.role === 'admin');
+  body.classList.toggle('is-owner', u.role === 'owner');
   body.classList.toggle('no-value', !can(u.role, 'seeValue'));
   body.classList.toggle('no-export', !can(u.role, 'export'));
   body.classList.toggle('no-add', !can(u.role, 'addLead'));
@@ -151,11 +156,19 @@ const start = (u: AppUser): void => {
     renderSettings();
   }, (err) => console.error('Could not load company details', err));
 
+  if (u.role !== 'partner') {
+    watchRoles((roles) => {
+      state.roles = roles;
+      fillAccount();
+      renderTeam();
+    }, (err) => console.error('Could not load roles', err));
+  }
+
   watchUsers(u, (users) => {
     state.users = users;
     const fresh = users.find((x) => x.uid === u.uid);
     // A manager deactivated or changed this login while it was open: start again with the new rights.
-    if (fresh && (!fresh.active || fresh.role !== u.role)) { window.location.reload(); return; }
+    if (fresh && (!fresh.active || rightsChanged(fresh, u))) { window.location.reload(); return; }
     renderAll();
     void syncAssignments();
   }, (err) => console.error('Could not load the team', err));
@@ -205,7 +218,7 @@ watchAuth(async (fbUser) => {
     loadUser(fbUser.uid).then(async (p) => {
       if (!p || !p.active) { rememberProfile(null); await signOutNow(); return; }
       rememberProfile(p);
-      if (p.role !== cached.role) window.location.reload();
+      if (rightsChanged(p, cached)) window.location.reload();
     }).catch(() => undefined); // offline: carry on with the saved profile
     return;
   }
