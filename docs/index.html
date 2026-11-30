@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <script type="module" crossorigin src="./assets/index-lty3niQC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-OTVYzT_8.css">
+  <script type="module" crossorigin src="./assets/index-fEDDCWf2.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C6gvU1W7.css">
 </head>
 <body class="booting">
 <div class="auth" id="auth" role="main" aria-labelledby="auth-title">
@@ -44,6 +44,8 @@
       <button type="button" class="sb-item" data-action="go" data-arg="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg><span>Pipeline</span><span class="sb-badge"></span><kbd class="kb">P</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Agenda</span><span class="sb-badge" id="sb-b-agenda"></span><kbd class="kb">A</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg><span>Clients</span><span class="sb-badge" id="sb-b-clients"></span><kbd class="kb">C</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12"/></svg><span>Support</span><span class="sb-badge" id="sb-b-tickets"></span><kbd class="kb">U</kbd></button>
+      <button type="button" class="sb-item" data-action="go" data-arg="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Billing</span><span class="sb-badge" id="sb-b-billing"></span><kbd class="kb">Y</kbd></button>
     <div class="sb-grp">Insights</div>
       <button type="button" class="sb-item" data-action="go" data-arg="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span><span class="sb-badge"></span><kbd class="kb">B</kbd></button>
       <button type="button" class="sb-item" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Reports</span><span class="sb-badge" id="sb-b-reports"></span><kbd class="kb">R</kbd></button>
@@ -99,6 +101,7 @@
       <div class="pipe-legend" id="pipe-legend"></div>
     </div>
     <div id="maint-alerts"></div>
+    <div id="care-alerts"></div>
     <div class="today-cols">
     <div class="block">
     <div class="sec-label">Today's demos <small id="c-demos"></small></div>
@@ -274,8 +277,35 @@
     </div>
   </section>
 
+  <!-- SUPPORT TICKETS -->
+  <section id="p-tickets" class="panel" aria-label="Support tickets">
+    <div class="kpis" id="tk-kpis"></div>
+    <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="tk-q" type="search" placeholder="Search tickets, firms, people" aria-label="Search support tickets" data-input="tkSearch"></div>
+    <div class="chip-row" id="tk-chips" role="group" aria-label="Filter tickets"></div>
+    <div class="sec-label">Tickets <small id="c-tickets"></small><button type="button" class="btn-link-plain cl-refresh" data-action="tkRefresh">Refresh</button></div>
+    <div class="lead-list" id="l-tickets"></div>
+    <p class="team-note">Clients raise tickets from Help &amp; Support in the Texora app. When you resolve one, they see it as resolved there.</p>
+  </section>
+
+  <!-- BILLING -->
+  <section id="p-billing" class="panel" aria-label="Billing">
+    <div class="kpis" id="bl-kpis"></div>
+    <div class="sec-label">Renewals due <small id="c-renew"></small></div>
+    <div class="lead-list" id="l-renew"></div>
+    <div class="sec-label">Payments <small id="c-pays"></small><span class="sec-acts"><button type="button" class="btn-link-plain export-only" data-action="payExport">Export</button><button type="button" class="btn-sm bill-add" data-action="openPayment">Record payment</button></span></div>
+    <div class="chip-row" id="bl-chips" role="group" aria-label="Payments period"></div>
+    <div class="lead-list" id="l-pays"></div>
+  </section>
+
   <!-- CLIENTS -->
   <section id="p-clients" class="panel" aria-label="Clients">
+    <div id="cl-texora" hidden>
+      <div class="kpis" id="cl-kpis"></div>
+      <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="cl-q" type="search" placeholder="Search firm, code, city or person" aria-label="Search Texora clients" data-input="clSearch"></div>
+      <div class="chip-row" id="cl-chips" role="group" aria-label="Filter Texora clients"></div>
+      <div class="sec-label">Texora firms <small id="c-firms"></small><button type="button" class="btn-link-plain cl-refresh" data-action="clRefresh">Refresh</button></div>
+      <div class="lead-list" id="l-firms"></div>
+    </div>
     <div class="sec-label">Won clients <small id="c-won"></small></div>
     <div class="lead-list" id="l-won"></div>
     <div class="sec-label not-support">Rejected leads <small id="c-rej"></small></div>
@@ -291,6 +321,8 @@
   <button class="tab" data-tab="reports" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
   <button class="tab" data-tab="pipeline" data-action="go" data-arg="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Pipeline</button>
   <button class="tab" data-tab="clients" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg>Clients</button>
+  <button class="tab" data-tab="tickets" data-action="go" data-arg="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12"/></svg>Support</button>
+  <button class="tab" data-tab="billing" data-action="go" data-arg="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Billing</button>
 </nav>
 
 <div class="bulk" id="bulk" hidden role="region" aria-label="Bulk actions">
@@ -378,6 +410,62 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="d-name" tabindex="-1">
     <div class="handle"></div>
     <div id="d-body"></div>
+  </div>
+</div>
+
+<!-- TEXORA FIRM -->
+<div class="overlay" id="firmOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fm-name" tabindex="-1">
+    <div class="handle"></div>
+    <div id="fm-body"></div>
+  </div>
+</div>
+
+<!-- SUPPORT TICKET -->
+<div class="overlay" id="tkOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tk-subject" tabindex="-1">
+    <div class="handle"></div>
+    <div id="tk-body"></div>
+  </div>
+</div>
+
+<!-- PAYMENT (record + view) -->
+<div class="overlay" id="payOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="py-title" tabindex="-1">
+    <div class="handle"></div>
+    <div class="sheet-title" id="py-title">Record payment</div>
+    <input type="hidden" id="py-id">
+    <div id="py-form">
+    <div class="field"><label for="py-firm">Firm</label><select id="py-firm" required aria-describedby="py-firm-err"></select><div class="err" id="py-firm-err">Choose the firm that paid</div></div>
+    <div class="field"><label for="py-kind">For</label><select id="py-kind" data-change="payKind"></select></div>
+    <div class="row2 fields2">
+      <div class="field"><label for="py-amt">Amount before GST (₹)</label><input id="py-amt" type="number" inputmode="decimal" min="1" step="0.01" required data-input="payCalc" aria-describedby="py-amt-err"><div class="err" id="py-amt-err">Enter the amount</div></div>
+      <div class="field"><label for="py-date">Date received</label><input id="py-date" type="date" required></div>
+    </div>
+    <div class="field"><span class="flabel" id="py-gst-l">GST</span>
+      <div class="seg" role="group" aria-labelledby="py-gst-l" id="py-gst"><button type="button" data-v="yes" data-action="payGst">Add 18% GST</button><button type="button" data-v="no" data-action="payGst">No GST</button></div>
+      <div class="help" id="py-total"></div></div>
+    <div class="row2 fields2">
+      <div class="field"><label for="py-mode">Paid by</label><select id="py-mode"></select></div>
+      <div class="field"><label for="py-ref">Reference (optional)</label><input id="py-ref" type="text" autocomplete="off" placeholder="UTR or cheque number"></div>
+    </div>
+    <div class="field"><label for="py-note">Note (optional)</label><input id="py-note" type="text" autocomplete="off"></div>
+    <label class="check" id="py-renew-wrap"><input type="checkbox" id="py-renew"> <span>Also start a 1-year licence from today on the Texora server</span></label>
+    <div class="sheet-actions">
+      <button class="btn-danger" id="py-del" data-action="deletePayment">Delete</button>
+      <button class="btn-ghost" id="py-print" data-action="printPayment">Print invoice</button>
+      <button class="btn-ghost" data-action="close" data-arg="payOv">Cancel</button>
+      <button class="btn-primary" id="py-save" data-action="savePayment">Save payment</button>
+    </div>
+    </div>
+    <div id="py-done" hidden>
+      <p class="py-done-t" id="py-done-t"></p>
+      <div class="sheet-actions">
+        <a class="btn-ghost" id="py-wa" href="#" target="_blank" rel="noopener">Send receipt on WhatsApp</a>
+        <button class="btn-ghost" data-action="printPayment">Print invoice</button>
+        <button class="btn-primary" data-action="close" data-arg="payOv">Done</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -504,6 +592,8 @@
     <div class="acct-head"><span class="av av-lg" id="ac-av" aria-hidden="true"></span><div><div class="d-name" id="ac-name"></div><div class="d-co" id="ac-meta"></div></div></div>
     <div class="acct-menu mob-team" id="ac-menu">
       <button type="button" class="menu-row" id="ac-clients" data-action="goClients"><span>Clients</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="menu-row" id="ac-tickets" data-action="goTickets"><span>Support tickets</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="menu-row" id="ac-billing" data-action="goBilling"><span>Billing</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-team" data-action="goTeam"><span>Team</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-masters" data-action="goMasters"><span>Masters</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-settings" data-action="goSettings"><span>Company details</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
