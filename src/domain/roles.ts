@@ -84,8 +84,8 @@ export const validLoginId = (id: string): boolean => /^[a-z0-9][a-z0-9._-]{2,29}
 /** Fields a role may never change on an existing lead. Must match the keeps([...]) lists in firestore.rules. */
 const LOCKED: Partial<Record<Role, string[]>> = {
   sales: ['assignedTo', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'],
-  demo: ['assignedTo', 'demoBy', 'createdBy', 'refUid', 'val', 'amt', 'pay', 'cd', 'wonAt'],
-  support: ['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val'],
+  demo: ['assignedTo', 'demoBy', 'createdBy', 'refUid', 'val', 'amt', 'pay', 'cd', 'wonAt', 'texoraFirm', 'texoraAt'],
+  support: ['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val', 'texoraFirm', 'texoraAt'],
 };
 
 /** Drop fields this role may not write, so a save never trips the database rules. */
