@@ -105,11 +105,11 @@ const startSheetDrag = (): void => {
     if (!drag || e.pointerId !== drag.id) return;
     const { sheet, ov, trail, h } = drag;
     drag = null;
-    // Speed over the last 100ms before letting go; a finger that stopped first has no speed left.
-    const recent = trail.filter((p) => e.timeStamp - p.t < 100);
-    const first = recent[0];
-    const last = recent[recent.length - 1];
-    const v = first && last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0; // px/s
+    // Speed at release, from the last few moves. A finger that paused before letting go has no speed left,
+    // and moves that arrive bunched together are spread over at least two frames so they can't fake a flick.
+    const first = trail[0];
+    const last = trail[trail.length - 1];
+    const v = e.timeStamp - last.t > 80 ? 0 : ((last.y - first.y) / Math.max(32, last.t - first.t)) * 1000; // px/s
     const y = currentY(sheet);
     const close = y + project(v) > h * 0.5 && v > -200;
     // Hand the finger's speed to the release: faster flicks finish sooner.
