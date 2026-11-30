@@ -7,6 +7,7 @@ import './styles/responsive.css';
 import './styles/team.css';
 import './styles/pro.css';
 import './styles/board.css';
+import './styles/feel.css';
 
 import { loadUser, movePrivateFields, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchSettings, watchUsers } from './data/firebase';
 import { inlinePrivate, mergeLead } from './domain/privacy';
