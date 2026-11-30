@@ -30,6 +30,8 @@ const db: Record<string, Record<string, Doc>> = {
     [D]: { name: 'Karan Mehta', loginId: 'karan', role: 'demo', active: true },
     'u-partner': { name: 'Alpeshbhai', loginId: 'alpesh', role: 'partner', active: true, refName: 'Alpeshbhai' },
     'u-viewer': { name: 'CA Office', loginId: 'ca', role: 'viewer', active: true },
+    'u-admin': { name: 'Meera Joshi', loginId: 'meera', role: 'admin', active: true },
+    'u-support': { name: 'Dev Patel', loginId: 'dev', role: 'support', active: true },
   },
   meta: { owner: { uid: O } },
 };

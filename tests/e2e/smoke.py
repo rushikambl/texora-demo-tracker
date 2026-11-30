@@ -140,7 +140,7 @@ with sync_playwright() as p:
 
     o = as_role('u-owner')
     o.keyboard.press('t'); o.wait_for_timeout(300)
-    check('owner: Team lists 5 people', o.locator('#l-team .team-row').count() == 5)
+    check('owner: Team lists 7 people', o.locator('#l-team .team-row').count() == 7)
     o.click('#p-team [data-action=openTeammate]'); o.wait_for_timeout(400)
     check('owner: can create every role but owner', o.evaluate("[...document.querySelectorAll('#t-role option')].map(x=>x.value).join()") == 'admin,sales,demo,support,partner,viewer')
     o.select_option('#t-role', 'partner'); o.wait_for_timeout(100)
@@ -155,7 +155,7 @@ with sync_playwright() as p:
     o.context.close()
 
     sp = as_role('u-sales')
-    check('sales: sees only own 2 leads', sp.inner_text('#fb-label') == 'Live · 2')
+    check('sales: sees only own 2 leads', '2 leads' in (sp.get_attribute('.fb-status', 'title') or ''))
     check('sales: no Team or Masters', not vis(sp, '.sb-item[data-arg=team]') and not vis(sp, '.sb-item[data-arg=masters]'))
     sp.keyboard.press('l'); sp.wait_for_timeout(300)
     sp.locator('#l-leads .lead-row').first.click(); sp.wait_for_timeout(400)
@@ -166,24 +166,30 @@ with sync_playwright() as p:
     sp.context.close()
 
     dp = as_role('u-demo')
-    check('demo: sees only the demo booked for them', dp.inner_text('#fb-label') == 'Live · 1')
+    check('demo: sees only the demo booked for them', '1 lead loaded' in (dp.get_attribute('.fb-status', 'title') or ''))
     check('demo: no deal values', not vis(dp, '#pipe-val'))
     dp.context.close()
 
     pp = as_role('u-partner', 390, 844)
-    check('partner: only the Leads page, no bottom tabs', pp.inner_text('#pg-title') == 'Leads' and not vis(pp, '.tabs'))
+    check('partner: My referrals page only, no bottom tabs', pp.inner_text('#pg-title') == 'My referrals' and not vis(pp, '.tabs'))
     pp.click('#fab'); pp.wait_for_timeout(400)
     check('partner: short lead form', not vis(pp, '#f-st') and not vis(pp, '#f-val'))
     pp.screenshot(path=f'{OUT}/e2e-partner.png')
     pp.context.close()
 
     vp = as_role('u-viewer')
+    check('viewer: lands on the dashboard', vp.inner_text('#pg-title') == 'Dashboard')
     check('viewer: no add button', not vis(vp, '.sb-add'))
     vp.keyboard.press('c'); vp.wait_for_timeout(300)
     vp.locator('#l-won .lead-row').first.click(); vp.wait_for_timeout(400)
     vb = vp.inner_text('#d-body')
     check('viewer: no phone and no actions', '9427788990' not in vb and 'Edit lead' not in vb)
     vp.context.close()
+
+    su = as_role('u-support')
+    su.keyboard.press('r'); su.wait_for_timeout(300)
+    check('support: only the 4 client reports', su.locator('.rp-card').count() == 4)
+    su.context.close()
 
     so = as_role('none', 390, 844)
     check('signed out: sign-in page', vis(so, '#auth-form') and so.inner_text('#auth-title') == 'Sign in')
