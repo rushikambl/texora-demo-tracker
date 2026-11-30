@@ -33,16 +33,16 @@ const PERMS: Record<Role, Perm[]> = {
 
 export const can = (role: Role, perm: Perm): boolean => PERMS[role].includes(perm);
 
-export type Tab = 'today' | 'leads' | 'agenda' | 'reports' | 'clients' | 'masters' | 'team';
+export type Tab = 'today' | 'dashboard' | 'leads' | 'agenda' | 'reports' | 'clients' | 'masters' | 'team';
 
 const TABS: Record<Role, Tab[]> = {
-  owner: ['today', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
-  admin: ['today', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
-  sales: ['today', 'leads', 'agenda', 'reports'],
-  demo: ['today', 'leads', 'agenda', 'reports'],
-  support: ['clients'],
+  owner: ['today', 'dashboard', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
+  admin: ['today', 'dashboard', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
+  sales: ['today', 'dashboard', 'leads', 'agenda', 'reports'],
+  demo: ['today', 'dashboard', 'leads', 'agenda', 'reports'],
+  support: ['clients', 'reports'],
   partner: ['leads'],
-  viewer: ['today', 'reports', 'clients'],
+  viewer: ['dashboard', 'reports', 'today', 'clients'],
 };
 
 export const tabsFor = (role: Role): Tab[] => TABS[role];
