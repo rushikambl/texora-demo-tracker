@@ -1,5 +1,7 @@
 import { changeMyPassword, signOutNow } from '../data/firebase';
-import { ROLES, tabsFor } from '../domain/roles';
+import { roleName, tabsOf } from '../domain/access';
+import { ROLES } from '../domain/roles';
+import { state } from '../state';
 import { me } from '../session';
 import { on } from '../ui/actions';
 import { closeSheet, openSheet } from '../ui/sheets';
@@ -15,10 +17,11 @@ export const fillAccount = (): void => {
   const ini = initials(u.name);
   ['sb-av', 'hdr-av', 'ac-av'].forEach((id) => { el(id).textContent = ini; });
   el('sb-name').textContent = u.name;
-  el('sb-role').textContent = ROLES[u.role].label;
+  const label = roleName(u, state.roles, ROLES[u.role].label);
+  el('sb-role').textContent = label;
   el('ac-name').textContent = u.name;
-  el('ac-meta').textContent = `${ROLES[u.role].label}, login ID ${u.loginId}`;
-  const tabs = tabsFor(u.role);
+  el('ac-meta').textContent = `${label}, login ID ${u.loginId}`;
+  const tabs = tabsOf(u);
   const clientsHidden = tabs.includes('clients') && !mobileTabs(tabs).includes('clients');
   show('ac-clients', clientsHidden, 'flex');
   show('ac-team', tabs.includes('team'), 'flex');
