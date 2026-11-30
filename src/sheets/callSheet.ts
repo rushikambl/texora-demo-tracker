@@ -1,5 +1,7 @@
 import { updateLead } from '../data/firebase';
 import { activity } from '../domain/leads';
+import { allowedStatuses } from '../domain/roles';
+import { me } from '../session';
 import { findLead } from '../state';
 import type { LeadData } from '../types';
 import { on } from '../ui/actions';
@@ -28,6 +30,8 @@ on({
       setVal('c-id', l.id);
       el('c-title').textContent = `Log call: ${l.name}`;
       setSeg('c-out', 'Interested');
+      const notInterested = document.querySelector<HTMLElement>('#c-out [data-v="Not interested"]');
+      if (notInterested) notInterested.hidden = !allowedStatuses(me().role).includes('rejected');
       followUpTouched = false;
       setVal('c-note', '');
       setVal('c-fu', addDays(today(), 3));

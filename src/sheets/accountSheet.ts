@@ -1,0 +1,62 @@
+import { changeMyPassword, signOutNow } from '../data/firebase';
+import { ROLES, tabsFor } from '../domain/roles';
+import { me } from '../session';
+import { on } from '../ui/actions';
+import { closeSheet, openSheet } from '../ui/sheets';
+import { toast } from '../ui/toast';
+import { el, input, setVal, show } from '../utils/dom';
+import { initials } from '../utils/format';
+import { authMessage } from '../views/auth';
+import { go } from '../views/nav';
+
+/** Put the signed-in person's name and role everywhere it appears. */
+export const fillAccount = (): void => {
+  const u = me();
+  const ini = initials(u.name);
+  ['sb-av', 'hdr-av', 'ac-av'].forEach((id) => { el(id).textContent = ini; });
+  el('sb-name').textContent = u.name;
+  el('sb-role').textContent = ROLES[u.role].label;
+  el('ac-name').textContent = u.name;
+  el('ac-meta').textContent = `${ROLES[u.role].label}, login ID ${u.loginId}`;
+  const tabs = tabsFor(u.role);
+  show('ac-team', tabs.includes('team'));
+  show('ac-masters', tabs.includes('masters'));
+};
+
+const passError = (msg: string): void => {
+  el('ac-err').textContent = msg;
+  el('ac-err').style.display = msg ? 'block' : 'none';
+};
+
+on({
+  openAccount: () => {
+    setVal('ac-cur', '');
+    setVal('ac-new', '');
+    passError('');
+    openSheet('acctOv');
+  },
+  goTeam: () => { closeSheet('acctOv'); go('team'); },
+  goMasters: () => { closeSheet('acctOv'); go('masters'); },
+  changePass: async (b) => {
+    const cur = input('ac-cur').value;
+    const next = input('ac-new').value;
+    if (!cur) { passError('Enter your current password'); input('ac-cur').focus(); return; }
+    if (next.length < 6) { passError('Use a new password of at least 6 characters'); input('ac-new').focus(); return; }
+    b.setAttribute('aria-busy', 'true');
+    try {
+      await changeMyPassword(cur, next);
+      passError('');
+      setVal('ac-cur', '');
+      setVal('ac-new', '');
+      toast('Password changed');
+    } catch (e) {
+      console.error(e);
+      passError(authMessage(e) === 'That login ID or password is wrong' ? 'Your current password is wrong' : authMessage(e));
+    } finally {
+      b.removeAttribute('aria-busy');
+    }
+  },
+  signOut: async () => {
+    await signOutNow();
+  },
+});

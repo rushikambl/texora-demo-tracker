@@ -1,7 +1,9 @@
-import { COMPANY, USER } from '../config';
+import { COMPANY } from '../config';
 import { removeLead, updateLead } from '../data/firebase';
 import { activity, hasDemo, isActive, maintenanceDate, maintenanceDays, REJECT_REASONS } from '../domain/leads';
-import { findLead, state } from '../state';
+import { allowedStatuses, can, canEditLead } from '../domain/roles';
+import { me } from '../session';
+import { findLead, state, userName } from '../state';
 import type { Lead } from '../types';
 import { on } from '../ui/actions';
 import { tag } from '../ui/components';
@@ -39,16 +41,17 @@ export const calendarUrl = (l: Lead): string => {
 export const whatsappUrl = (l: Lead): string => {
   const first = (l.name || '').split(' ')[0];
   const msg = hasDemo(l)
-    ? `Hello ${first}, this is ${USER} from ${COMPANY}. Confirming your ${l.sw || 'software'} demo on ${fmtY(l.dd)}${l.dt ? ` at ${fmtT(l.dt)}` : ''}${l.loc ? ` (${l.loc})` : ''}. See you then!`
-    : `Hello ${first}, this is ${USER} from ${COMPANY}${l.sw ? ` regarding ${l.sw}` : ''}. When would be a good time to talk?`;
+    ? `Hello ${first}, this is ${me().name.split(' ')[0]} from ${COMPANY}. Confirming your ${l.sw || 'software'} demo on ${fmtY(l.dd)}${l.dt ? ` at ${fmtT(l.dt)}` : ''}${l.loc ? ` (${l.loc})` : ''}. See you then!`
+    : `Hello ${first}, this is ${me().name.split(' ')[0]} from ${COMPANY}${l.sw ? ` regarding ${l.sw}` : ''}. When would be a good time to talk?`;
   return `https://wa.me/${waNumber(l.ph)}?text=${encodeURIComponent(msg)}`;
 };
 
 const notSet = '<span class="muted">Not set</span>';
 const row = (label: string, value: string): string => `<div class="info-row"><span>${label}</span><span>${value}</span></div>`;
 
-const nextBox = (l: Lead, t: string): string => {
-  if (!isActive(l)) return '';
+const nextBox = (l: Lead, t: string, editable: boolean): string => {
+  if (!isActive(l) || !editable) return '';
+  const allowed = allowedStatuses(me().role);
   const loc = l.loc ? `<div class="d-co">${/^https?:\/\//.test(l.loc) ? `<a href="${esc(l.loc)}" target="_blank" rel="noopener">${esc(l.loc)}</a>` : esc(l.loc)}</div>` : '';
   const demo = hasDemo(l) && l.dd
     ? `<div class="next-t">Demo</div><div class="next-v ${l.dd < t ? 'over' : ''}">${rel(l.dd)}${l.dt ? `, ${fmtT(l.dt)}` : ''} · ${l.dtype === 'online' ? 'Online' : 'Offline'}${loc}</div><div class="gap"></div>` : '';
@@ -56,8 +59,8 @@ const nextBox = (l: Lead, t: string): string => {
   return `<div class="next">${demo}
     <div class="next-t">Next follow-up</div><div class="next-v ${l.fu && l.fu < t ? 'over' : ''}">${l.fu ? rel(l.fu) + (l.fu < t ? ' (overdue)' : '') : 'Not set'}</div>
     <div class="fu-btns">${fuBtn(0, 'Today')}${fuBtn(1, '+1 day')}${fuBtn(3, '+3 days')}${fuBtn(7, '+1 week')}${l.fu ? fuBtn(-1, 'Clear') : ''}</div></div>
-    <button type="button" class="btn-primary" data-action="openStatus" data-arg="${esc(l.id)}">Update status</button>
-    ${hasDemo(l) ? `<button type="button" class="btn-ghost" data-action="quickGiven" data-arg="${esc(l.id)}">Mark demo as given</button>` : ''}`;
+    ${allowed.length ? `<button type="button" class="btn-primary" data-action="openStatus" data-arg="${esc(l.id)}">Update status</button>` : ''}
+    ${hasDemo(l) && allowed.includes('given') ? `<button type="button" class="btn-ghost" data-action="quickGiven" data-arg="${esc(l.id)}">Mark demo as given</button>` : ''}`;
 };
 
 export const renderDetail = (id: string): void => {
@@ -68,19 +71,25 @@ export const renderDetail = (id: string): void => {
   const m = md != null ? maintenanceDate(l) : null;
   const timeline = (l.act || []).slice().sort((a, b) => b.t - a.t);
   const lid = esc(l.id);
+  const u = me();
+  const editable = canEditLead(u.role, u.uid, l);
+  const allowed = allowedStatuses(u.role);
+  const mgr = u.role === 'owner' || u.role === 'admin';
 
   html('d-body', `
   <div class="d-head"><div class="d-name" id="d-name">${esc(l.name)}</div><div class="d-co">${esc([l.co, l.city].filter(Boolean).join(', '))}</div></div>
   <div class="d-tags">${tag(l)}${l.temp ? `<span class="tag t-${l.temp}">${capitalize(l.temp)}</span>` : ''}${l.val && isActive(l) ? `<span class="tag t-value">${money(l.val)} expected</span>` : ''}</div>
-  <div class="qa">
+  ${l.ph && editable ? `<div class="qa">
     <a class="call" href="tel:${esc(l.ph)}">${ICON.call}Call</a>
     <a class="wa" href="${esc(whatsappUrl(l))}" target="_blank" rel="noopener">${ICON.wa}WhatsApp</a>
     <button type="button" data-action="openCall" data-arg="${lid}">${ICON.log}Log call</button>
     ${hasDemo(l) ? `<a href="${esc(calendarUrl(l))}" target="_blank" rel="noopener">${ICON.cal}Calendar</a>` : `<button type="button" data-action="edit" data-arg="${lid}">${ICON.edit}Edit</button>`}
-  </div>
-  ${nextBox(l, t)}
+  </div>` : ''}
+  ${nextBox(l, t, editable)}
   <div class="info">
-    ${row('Phone', `<a href="tel:${esc(l.ph)}">${esc(l.ph)}</a>`)}
+    ${l.ph ? row('Phone', `<a href="tel:${esc(l.ph)}">${esc(l.ph)}</a>`) : ''}
+    ${u.role !== 'partner' ? row('Assigned to', l.assignedTo ? esc(userName(l.assignedTo)) : '<span class="muted">Unassigned</span>') : ''}
+    ${l.demoBy && u.role !== 'partner' ? row('Demo by', esc(userName(l.demoBy))) : ''}
     ${l.email ? row('Email', `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`) : ''}
     ${row('Accountant', l.accountant ? esc(l.accountant) : notSet)}
     ${row('Current software', l.curSw ? esc(l.curSw) : notSet)}
@@ -92,15 +101,15 @@ export const renderDetail = (id: string): void => {
     ${l.rejectReason ? row('Rejected', `<span class="over-text">${esc(l.rejectReason)}${l.rejectNotes ? `: ${esc(l.rejectNotes)}` : ''}</span>`) : ''}
     ${row('Added', l.createdAt ? ago(l.createdAt) : '—')}
   </div>
-  ${md != null && md <= 30 ? `<button type="button" class="btn-ghost" data-action="maintDone" data-arg="${lid}">Mark maintenance done</button>` : ''}
+  ${md != null && md <= 30 && editable ? `<button type="button" class="btn-ghost" data-action="maintDone" data-arg="${lid}">Mark maintenance done</button>` : ''}
   <div class="sec-label flush">Activity <small>${timeline.length}</small></div>
   <div class="tl">
-    <div class="tl-add"><input id="d-note" type="text" placeholder="Add a note" aria-label="Add a note" data-enter="addNote" data-arg="${lid}"><button type="button" class="btn-sm" data-action="addNote" data-arg="${lid}">Add</button></div>
-    ${timeline.length ? timeline.map((a) => `<div class="tl-item"><span class="tl-dot ${esc(a.k)}"></span><div><div class="tl-x">${esc(a.x)}</div><div class="tl-t">${TL_LABEL[a.k] || ''} · ${ago(a.t)}</div></div></div>`).join('') : '<div class="lead-sub">No activity yet.</div>'}
+    ${editable ? `<div class="tl-add"><input id="d-note" type="text" placeholder="Add a note" aria-label="Add a note" data-enter="addNote" data-arg="${lid}"><button type="button" class="btn-sm" data-action="addNote" data-arg="${lid}">Add</button></div>` : ''}
+    ${timeline.length ? timeline.map((a) => `<div class="tl-item"><span class="tl-dot ${esc(a.k)}"></span><div><div class="tl-x">${esc(a.x)}</div><div class="tl-t">${TL_LABEL[a.k] || ''} · ${ago(a.t)}${a.by ? ` · ${esc(a.by)}` : ''}</div></div></div>`).join('') : '<div class="lead-sub">No activity yet.</div>'}
   </div>
-  <div class="row2"><button type="button" class="btn-ghost" data-action="edit" data-arg="${lid}">Edit lead</button>${
-    isActive(l) ? '<button type="button" class="btn-danger" data-action="showBox" data-arg="rej">Mark rejected</button>'
-      : l.st === 'rejected' ? `<button type="button" class="btn-ghost" data-action="reopen" data-arg="${lid}">Reopen lead</button>` : ''}</div>
+  ${editable ? `<div class="row2"><button type="button" class="btn-ghost" data-action="edit" data-arg="${lid}">Edit lead</button>${
+    isActive(l) && allowed.includes('rejected') ? '<button type="button" class="btn-danger" data-action="showBox" data-arg="rej">Mark rejected</button>'
+      : l.st === 'rejected' && (mgr || allowed.includes('call')) ? `<button type="button" class="btn-ghost" data-action="reopen" data-arg="${lid}">Reopen lead</button>` : ''}</div>` : ''}
   <div class="box" id="box-rej">
     <div class="box-t">Why did they say no?</div>
     <div class="field"><label for="r-reason">Reason</label><select id="r-reason">${REJECT_REASONS.map((r) => `<option>${r}</option>`).join('')}</select></div>
@@ -111,7 +120,7 @@ export const renderDetail = (id: string): void => {
     <div class="box-t">Delete ${esc(l.name)} permanently? This can't be undone.</div>
     <div class="row2"><button type="button" class="btn-ghost" data-action="hideBox" data-arg="del">Keep lead</button><button type="button" class="btn-primary btn-red" data-action="del" data-arg="${lid}">Delete lead</button></div>
   </div>
-  <button type="button" class="btn-ghost btn-quiet" data-action="showBox" data-arg="del">Delete lead</button>`);
+  ${can(u.role, 'deleteLead') ? '<button type="button" class="btn-ghost btn-quiet" data-action="showBox" data-arg="del">Delete lead</button>' : ''}`);
 };
 
 export const openDetail = (id: string): void => {
