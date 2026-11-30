@@ -19,8 +19,9 @@ export const fillAccount = (): void => {
   el('ac-name').textContent = u.name;
   el('ac-meta').textContent = `${ROLES[u.role].label}, login ID ${u.loginId}`;
   const tabs = tabsFor(u.role);
-  show('ac-team', tabs.includes('team'));
-  show('ac-masters', tabs.includes('masters'));
+  show('ac-team', tabs.includes('team'), 'flex');
+  show('ac-masters', tabs.includes('masters'), 'flex');
+  el('ac-menu').hidden = !tabs.includes('team') && !tabs.includes('masters');
 };
 
 const passError = (msg: string): void => {
