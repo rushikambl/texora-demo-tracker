@@ -6,6 +6,9 @@ const subs: ((u: FakeUser | null) => void)[] = [];
 
 export type User = FakeUser;
 export const getAuth = () => ({ get currentUser() { return user; } });
+export const initializeAuth = getAuth;
+export const indexedDBLocalPersistence = {};
+export const browserLocalPersistence = {};
 export const onAuthStateChanged = (_a: unknown, fn: (u: FakeUser | null) => void) => { subs.push(fn); setTimeout(() => fn(user), 5); };
 export const signInWithEmailAndPassword = async (_a: unknown, email: string) => {
   user = { uid: `u-${email.split('@')[0]}`, email };
