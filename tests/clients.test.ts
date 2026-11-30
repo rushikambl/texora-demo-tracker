@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byUrgency, filterCounts, firmOps, inFilter, leadsByFirm, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
+import { addYears, byUrgency, filterCounts, firmOps, inFilter, leadsByFirm, licenceDates, licenceError, matchesFirm, planLabel, planTone, type Firm } from '../src/domain/clients';
 import type { Lead } from '../src/types';
 
 const f = (o: Partial<Firm>): Firm => ({ firm_code: '1', firm_name: 'A', status: 'Active', plan: 'demo', days_left: 10, ...o });
@@ -44,6 +44,29 @@ describe('Texora clients', () => {
     expect(firmOps(2, f({}))).toEqual(['extend']);
     expect(firmOps(2, f({ plan: 'live' }))).toEqual([]);
     expect(firmOps(3, f({ status: 'Locked' }))).toEqual(['extend', 'unlock', 'live']);
+    // A live client never sees "Make live" again: it changes its licence dates instead.
+    const live = f({ plan: 'live', licence_start: '2026-01-01', licence_end: '2027-01-01' });
+    expect(firmOps(3, live)).toEqual(['lock', 'dates']);
+    expect(firmOps(3, f({ plan: 'live' }))).toEqual(['lock', 'live']);
+  });
+
+  it('fills licence dates: today for a new licence, current dates to edit, carry on for a renewal', () => {
+    expect(addYears('2026-12-01')).toBe('2027-12-01');
+    expect(addYears('2028-02-29')).toBe('2029-02-28');
+    expect(licenceDates(undefined, '2026-12-01')).toEqual({ start: '2026-12-01', end: '2027-12-01' });
+    const live = f({ plan: 'live', licence_start: '2026-03-01', licence_end: '2027-03-01' });
+    expect(licenceDates(live, '2026-12-01')).toEqual({ start: '2026-03-01', end: '2027-03-01' });
+    expect(licenceDates(live, '2026-12-01', true)).toEqual({ start: '2027-03-01', end: '2028-03-01' });
+    const ended = f({ plan: 'live', licence_start: '2025-01-01', licence_end: '2026-01-01' });
+    expect(licenceDates(ended, '2026-12-01', true)).toEqual({ start: '2026-12-01', end: '2027-12-01' });
+  });
+
+  it('checks licence dates like the server does', () => {
+    expect(licenceError('2026-12-01', '2027-12-01', '2026-12-01')).toBe('');
+    expect(licenceError('2026-12-01', '2026-12-01', '2026-12-01')).toMatch(/after/);
+    expect(licenceError('2026-12-01', '2032-12-01', '2026-12-01')).toMatch(/5 years/);
+    expect(licenceError('2020-01-01', '2021-01-01', '2026-12-01')).toMatch(/2 years/);
+    expect(licenceError('', '2027-01-01', '2026-12-01')).toMatch(/both/);
   });
 
   it('finds the lead a firm came from', () => {
