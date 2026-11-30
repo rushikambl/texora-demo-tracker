@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <script type="module" crossorigin src="./assets/index-Bftn1Twf.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-jTpsf15u.css">
+  <script type="module" crossorigin src="./assets/index-D1ig7t8i.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CZBcfORl.css">
 </head>
 <body class="booting">
 <div class="auth" id="auth" role="main" aria-labelledby="auth-title">
@@ -71,9 +71,6 @@
       <button class="icon-btn desk-only" data-action="showShortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
       </button>
-      <button class="icon-btn mob-only mgr-only" id="mastersBtn" data-action="go" data-arg="masters" aria-label="Masters">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/></svg>
-      </button>
       <button class="icon-btn mob-only acct-btn" id="acctBtn" data-action="openAccount" aria-label="My account"><span class="av av-sm" id="hdr-av" aria-hidden="true"></span></button>
       <button class="icon-btn" id="refreshBtn" data-action="refresh" aria-label="Refresh">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -127,7 +124,7 @@
       <button class="search-clear" id="q-clear" data-action="clearSearch" aria-label="Clear search">×</button>
     </div>
     <div class="chip-row" id="st-chips" role="group" aria-label="Filter by status"></div>
-    <div class="filter-bar mob-only"><button type="button" class="chip" id="filter-toggle" data-action="toggleFilters" aria-expanded="false" aria-controls="filters">Filters &amp; sort<span class="n" id="filter-count"></span></button></div>
+    <div class="filter-bar mob-only"><button type="button" class="chip sel-toggle" id="sel-toggle" data-action="toggleSelect" aria-pressed="false">Select</button><button type="button" class="chip" id="filter-toggle" data-action="toggleFilters" aria-expanded="false" aria-controls="filters">Filters &amp; sort<span class="n" id="filter-count"></span></button></div>
     <div class="filters" id="filters">
     <div class="tools">
       <select id="f-acc-f" aria-label="Filter by accountant" data-change="renderLeads"><option value="">Any accountant</option></select>
@@ -182,7 +179,7 @@
   <section id="p-reports" class="panel" aria-label="Reports">
     <div id="rp-home">
       <div class="page-tools rp-intro"><p><span id="rp-count"></span>. Open one to filter it, sort any column, export to Excel or print it as a PDF.</p>
-        <button type="button" class="btn-sm mob-only" data-action="go" data-arg="dashboard">Open dashboard</button></div>
+</div>
       <div id="rp-list"></div>
     </div>
     <div id="rp-view" hidden>
@@ -240,6 +237,7 @@
   <button class="tab active" data-tab="today" data-action="go" data-arg="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today<span class="badge" id="b-today"></span></button>
   <button class="tab" data-tab="leads" data-action="go" data-arg="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>Leads</button>
   <button class="tab" data-tab="agenda" data-action="go" data-arg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Agenda</button>
+  <button class="tab" data-tab="dashboard" data-action="go" data-arg="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</button>
   <button class="tab" data-tab="reports" data-action="go" data-arg="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
   <button class="tab" data-tab="clients" data-action="go" data-arg="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM10 5h4v2h-4z"/></svg>Clients</button>
 </nav>
@@ -435,6 +433,7 @@
     <div class="handle"></div>
     <div class="acct-head"><span class="av av-lg" id="ac-av" aria-hidden="true"></span><div><div class="d-name" id="ac-name"></div><div class="d-co" id="ac-meta"></div></div></div>
     <div class="acct-menu mob-team" id="ac-menu">
+      <button type="button" class="menu-row" id="ac-clients" data-action="goClients"><span>Clients</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-team" data-action="goTeam"><span>Team</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="menu-row" id="ac-masters" data-action="goMasters"><span>Masters</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
