@@ -42,7 +42,10 @@ const matches = (q: Query, d: Doc) => !q.w || d[q.w.field] === q.w.value;
 const snapOf = (q: Query): Snap => ({
   docs: Object.entries(db[q.c] || {}).filter(([, d]) => matches(q, d)).map(([id, d]) => ({ id, data: () => structuredClone(d) })),
 });
-const emit = (c: string) => listeners.filter((l) => l.q.c === c).forEach((l) => setTimeout(() => l.fn(snapOf(l.q)), 5));
+const emit = (c: string) => {
+  listeners.filter((l) => l.q.c === c).forEach((l) => setTimeout(() => l.fn(snapOf(l.q)), 5));
+  docListeners.filter((l) => l.ref[0] === c).forEach((l) => setTimeout(() => l.fn(docSnap(l.ref)), 5));
+};
 const asQuery = (x: string | Query): Query => (typeof x === 'string' ? { c: x } : x);
 
 const apply = (c: string, id: string, data: Doc) => {
@@ -58,18 +61,28 @@ export const initializeFirestore = (): object => ({});
 export const persistentLocalCache = (o?: unknown): unknown => o;
 export const persistentMultipleTabManager = (): object => ({});
 export const collection = (_db: unknown, name: string): string => name;
-export const doc = (_db: unknown, c: string, id: string): [string, string] => [c, id];
+/** doc(db, 'leads', id), or doc(collection(db, 'leads')) for a new id. */
+export const doc = (a: unknown, c?: string, id?: string): [string, string] =>
+  (c === undefined ? [a as string, `n${++counter}`] : [c, id as string]);
 export const where = (field: string, _op: string, value: unknown): Where => ({ field, value });
 export const query = (c: string, w?: Where): Query => ({ c, w });
 export const arrayUnion = (x: unknown) => ({ __union: x });
-export const onSnapshot = (q: string | Query, fn: (s: Snap) => void): void => {
-  const qq = asQuery(q);
-  listeners.push({ q: qq, fn });
-  setTimeout(() => fn(snapOf(qq)), 5);
-};
-export const getDoc = async ([c, id]: [string, string]): Promise<DocSnap> => ({
+const docListeners: { ref: [string, string]; fn: (s: DocSnap) => void }[] = [];
+const docSnap = ([c, id]: [string, string]): DocSnap => ({
   id, exists: () => !!db[c]?.[id], data: () => (db[c]?.[id] ? structuredClone(db[c][id]) : undefined),
 });
+export const onSnapshot = (q: string | Query | [string, string], fn: (s: never) => void): void => {
+  if (Array.isArray(q)) {
+    const ref = q;
+    docListeners.push({ ref, fn: fn as (s: DocSnap) => void });
+    setTimeout(() => (fn as (s: DocSnap) => void)(docSnap(ref)), 5);
+    return;
+  }
+  const qq = asQuery(q);
+  listeners.push({ q: qq, fn: fn as (s: Snap) => void });
+  setTimeout(() => (fn as (s: Snap) => void)(snapOf(qq)), 5);
+};
+export const getDoc = async (ref: [string, string]): Promise<DocSnap> => docSnap(ref);
 export const setDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { (db[c] ||= {})[id] = structuredClone(data); emit(c); };
 export const addDoc = async (c: string, data: Doc): Promise<void> => { db[c][`n${++counter}`] = structuredClone(data); emit(c); };
 export const updateDoc = async ([c, id]: [string, string], data: Doc): Promise<void> => { apply(c, id, data); emit(c); };
