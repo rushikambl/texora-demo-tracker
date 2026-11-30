@@ -1,3 +1,5 @@
+import type { Firm } from '../domain/clients';
+import { serverNow } from '../domain/tickets';
 import { BRIDGE_URL, cleanFirmCode, type FirmState } from '../domain/texora';
 import { idToken } from './firebase';
 
@@ -51,3 +53,50 @@ export const firmStates = async (codes: string[]): Promise<Map<string, FirmState
 };
 
 export const forgetFirm = (code: string): void => { cache.delete(cleanFirmCode(code)); };
+
+let firmsCache: { at: number; firms: Firm[] } | null = null;
+
+/** Every Texora firm, for the Clients page. Kept for two minutes unless `fresh` is asked for. */
+export const listFirms = async (fresh = false): Promise<Firm[]> => {
+  if (!fresh && firmsCache && firmsCache.at > Date.now() - 2 * 60 * 1000) return firmsCache.firms;
+  const r = await bridge<{ firms: Firm[] }>('firms', {});
+  firmsCache = { at: Date.now(), firms: r.firms };
+  return r.firms;
+};
+
+/** Extend a demo, lock, unlock or make a firm live for a year. Returns the firm as it is now. */
+export const changeFirm = async (code: string, op: 'extend' | 'lock' | 'unlock' | 'live', days?: number): Promise<Firm> => {
+  const r = await bridge<{ firm: Firm }>('firm', { code, op, days });
+  forgetFirm(code);
+  if (firmsCache) firmsCache.firms = firmsCache.firms.map((f) => (f.firm_code === r.firm.firm_code ? r.firm : f));
+  return r.firm;
+};
+
+/** A support ticket raised from the Help & Support screen of the Texora app. */
+export interface Ticket {
+  id: number;
+  firm_code: string;
+  firm_name: string;
+  username: string;
+  mobile: string;
+  subject: string;
+  message: string;
+  status: 'Open' | 'Resolved';
+  created_at: string;
+  resolved_at: string | null;
+}
+
+let ticketsCache: { at: number; tickets: Ticket[] } | null = null;
+
+export const listTickets = async (fresh = false): Promise<Ticket[]> => {
+  if (!fresh && ticketsCache && ticketsCache.at > Date.now() - 60 * 1000) return ticketsCache.tickets;
+  const r = await bridge<{ tickets: Ticket[] }>('tickets', {});
+  ticketsCache = { at: Date.now(), tickets: r.tickets };
+  return r.tickets;
+};
+
+/** Resolve or reopen a ticket on the Texora server; the client sees the new status in their app. */
+export const setTicketStatus = async (id: number, status: 'Open' | 'Resolved'): Promise<void> => {
+  await bridge('ticket', { id, status });
+  if (ticketsCache) ticketsCache.tickets = ticketsCache.tickets.map((t) => (t.id === id ? { ...t, status, resolved_at: status === 'Resolved' ? serverNow() : null } : t));
+};

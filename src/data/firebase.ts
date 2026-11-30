@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseConfig } from '../config';
 import { cleanMods, roleFields, type Mods } from '../domain/access';
+import type { Payment } from '../domain/billing';
 import { masterId } from '../domain/masters';
 import { inlinePrivate, readsContacts, readsDeals, splitWrite, type Side } from '../domain/privacy';
 import { loginEmail, writableFields } from '../domain/roles';
@@ -125,6 +126,71 @@ export const saveRole = async (r: { id?: string; name: string; base: Role; mods:
 
 /** Only a role nobody has can be deleted; the screen moves people off it first. */
 export const deleteRole = async (id: string): Promise<void> => { await deleteDoc(doc(db, ROLES_COL, id)); };
+
+/* ---------- Support ticket notes ---------- */
+
+export interface TicketMeta {
+  assignee?: string | null;
+  priority?: 'high' | 'normal' | 'low';
+  notes?: { x: string; t: number; by: string }[];
+  firm?: string;
+}
+
+export const watchTicketMeta = (onData: (m: Map<string, TicketMeta>) => void, onError: ErrorFn): void => {
+  onSnapshot(collection(db, 'tickets'), (snap) => onData(new Map(snap.docs.map((d) => [d.id, d.data() as TicketMeta]))), onError);
+};
+
+/** Change a ticket's owner or priority, or add a note. Notes are only ever added, never edited. */
+export const saveTicketMeta = async (id: string, data: { assignee?: string | null; priority?: string; firm?: string; note?: string }): Promise<void> => {
+  const { note, ...rest } = data;
+  const by = session.user?.name || '';
+  await setDoc(doc(db, 'tickets', id), {
+    ...rest,
+    ...(note ? { notes: arrayUnion({ x: note, t: Date.now(), by }) } : {}),
+    updatedAt: Date.now(), updatedBy: session.user?.uid || null,
+  }, { merge: true });
+};
+
+/* ---------- Client accounts (manager, onboarding, notes) ---------- */
+
+export interface Account {
+  manager?: string | null;
+  steps?: Partial<Record<string, number>>;
+  notes?: { x: string; t: number; by: string }[];
+}
+
+export const watchAccounts = (onData: (a: Map<string, Account>) => void, onError: ErrorFn): void => {
+  onSnapshot(collection(db, 'accounts'), (snap) => onData(new Map(snap.docs.map((d) => [d.id, d.data() as Account]))), onError);
+};
+
+/** Tick or untick an onboarding step (stored as the time it was done, or 0), change the manager, or add a note. */
+export const saveAccount = async (code: string, data: { manager?: string | null; step?: [string, boolean]; note?: string }): Promise<void> => {
+  const out: Record<string, unknown> = { updatedAt: Date.now(), updatedBy: session.user?.uid || null };
+  if (data.manager !== undefined) out.manager = data.manager;
+  if (data.step) out.steps = { [data.step[0]]: data.step[1] ? Date.now() : 0 };
+  if (data.note) out.notes = arrayUnion({ x: data.note, t: Date.now(), by: session.user?.name || '' });
+  await setDoc(doc(db, 'accounts', code), out, { merge: true });
+};
+
+/* ---------- Payments ---------- */
+
+export const watchPayments = (onData: (p: Payment[]) => void, onError: ErrorFn): void => {
+  onSnapshot(collection(db, 'payments'), (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as Omit<Payment, 'id'>), id: d.id }))), onError);
+};
+
+export const savePayment = async (p: Omit<Payment, 'id' | 'createdAt' | 'by' | 'byName'>, id?: string): Promise<string> => {
+  if (id) {
+    // A cleared note or reference is removed rather than kept from before.
+    await updateDoc(doc(db, 'payments', id), Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === '' || v === undefined ? deleteField() : v])));
+    return id;
+  }
+  const clean = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== ''));
+  const ref = doc(collection(db, 'payments'));
+  await setDoc(ref, { ...clean, createdAt: Date.now(), by: session.user?.uid || '', byName: session.user?.name || '' });
+  return ref.id;
+};
+
+export const deletePayment = async (id: string): Promise<void> => { await deleteDoc(doc(db, 'payments', id)); };
 
 /* ---------- Live data ---------- */
 
