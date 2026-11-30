@@ -22,6 +22,16 @@ const FILTERS: Filter[] = [
   { id: 'f-biz-f', any: 'Any business', values: (l) => [l.biz || ''], match: (l, v) => same(l.biz, v), empty: (l) => !l.biz },
 ];
 
+/** Leads ticked for bulk actions, the filtered list on screen, and how many rows are shown. */
+export const selected = new Set<string>();
+let shown: Lead[] = [];
+let pageSize = 50;
+let sortReverse = false;
+
+/** Notify the bulk bar; set by views/bulk.ts to avoid a circular import. */
+let drawBulk: () => void = () => undefined;
+export const onSelectionChange = (fn: () => void): void => { drawBulk = fn; };
+
 const SORTS: Record<string, (a: Lead, b: Lead) => number> = {
   next: (a, b) => (nextDate(a) || '9999').localeCompare(nextDate(b) || '9999') || (b.createdAt || 0) - (a.createdAt || 0),
   recent: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
@@ -74,14 +84,31 @@ export const renderLeads = (): void => {
       || (dq.length >= 3 && digits(l.ph).includes(dq)));
   }
   list.sort(SORTS[select('f-sort').value] || SORTS.next);
+  if (sortReverse) list.reverse();
+  document.querySelectorAll<HTMLElement>('.th-grid [data-action=sortLeads]').forEach((b) => {
+    const active = b.dataset.arg === select('f-sort').value;
+    b.classList.toggle('sorted', active);
+    b.setAttribute('aria-sort', active ? (sortReverse ? 'descending' : 'ascending') : 'none');
+  });
+  shown = list;
 
   const active = FILTERS.filter((f) => select(f.id).value).length + (temp ? 1 : 0) + (select('f-sort').value !== 'next' ? 1 : 0);
   el('filter-count').textContent = active ? String(active) : '';
 
   if (!state.leadsLoaded) return;
-  html('l-leads', list.length ? list.map((l) => leadRow(l, listRight(l))).join('')
+  // Drop selections that are no longer in the data.
+  [...selected].forEach((id) => { if (!state.leads.some((l) => l.id === id)) selected.delete(id); });
+  const page = list.slice(0, pageSize);
+  html('l-leads', page.length ? page.map((l) => `<div class="lr${selected.has(l.id) ? ' on' : ''}"><label class="sel"><input type="checkbox" data-change="selectLead" data-arg="${esc(l.id)}" aria-label="Select ${esc(l.name)}"${selected.has(l.id) ? ' checked' : ''}></label>${leadRow(l, listRight(l))}</div>`).join('')
     : state.leads.length ? empty('No leads match', 'Try another filter or clear the search.')
       : empty('No leads yet', 'Tap New lead to add your first one.'));
+  html('leads-foot', list.length > pageSize
+    ? `<span>Showing ${pageSize} of ${list.length}</span><button type="button" class="btn-sm" data-action="moreLeads">Show ${Math.min(50, list.length - pageSize)} more</button>`
+    : list.length ? `<span>${list.length} lead${list.length === 1 ? '' : 's'}</span>` : '');
+  const all = el<HTMLInputElement>('sel-all');
+  all.checked = page.length > 0 && page.every((l) => selected.has(l.id));
+  all.indeterminate = !all.checked && page.some((l) => selected.has(l.id));
+  drawBulk();
 };
 
 /** Show the Leads tab filtered to one master value (used from Masters). */
@@ -102,7 +129,25 @@ on({
   },
   filter: (b) => { state.statusFilter = b.dataset.arg || 'active'; go('leads'); renderLeads(); },
   filterStay: (b) => { state.statusFilter = b.dataset.arg || 'active'; renderLeads(); },
-  renderLeads: () => renderLeads(),
+  renderLeads: () => { pageSize = 50; renderLeads(); },
+  moreLeads: () => { pageSize += 50; renderLeads(); },
+  sortLeads: (b) => {
+    const k = b.dataset.arg || 'next';
+    sortReverse = select('f-sort').value === k ? !sortReverse : false;
+    select('f-sort').value = k;
+    renderLeads();
+  },
+  selectLead: (c) => {
+    const id = c.dataset.arg || '';
+    if ((c as HTMLInputElement).checked) selected.add(id); else selected.delete(id);
+    c.closest('.lr')?.classList.toggle('on', selected.has(id));
+    renderLeads();
+  },
+  selectAll: (c) => {
+    const page = shown.slice(0, pageSize);
+    page.forEach((l) => { if ((c as HTMLInputElement).checked) selected.add(l.id); else selected.delete(l.id); });
+    renderLeads();
+  },
   search: (inp) => {
     state.query = (inp as HTMLInputElement).value.trim();
     el('q-clear').style.display = state.query ? 'block' : 'none';

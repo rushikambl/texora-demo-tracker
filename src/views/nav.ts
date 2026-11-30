@@ -6,7 +6,7 @@ import { el } from '../utils/dom';
 export type { Tab };
 
 export const TAB_TITLE: Record<Tab, string> = {
-  today: 'Today', leads: 'Leads', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team',
+  today: 'Today', dashboard: 'Dashboard', leads: 'Leads', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team',
 };
 
 let current: Tab = 'today';
