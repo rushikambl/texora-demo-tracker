@@ -17,7 +17,7 @@ errors, checks = [], []
 # The Texora server, stood in for: a few firms in every state.
 FIRMS = [
     {'firm_code': '1322', 'firm_name': 'Khushboo Tex Fab', 'contact_person': 'Vickybhai', 'phone': '9998405340', 'city': 'Surat', 'status': 'Active', 'plan': 'demo', 'days_left': 2, 'demo_start': '2026-11-12', 'source': 'admin'},
-    {'firm_code': '2700', 'firm_name': 'Baba Gangaram Fab', 'contact_person': 'Adityabhai', 'phone': '9825000001', 'city': 'Surat', 'status': 'Active', 'plan': 'live', 'days_left': 20, 'licence_start': '2025-12-20', 'source': 'admin'},
+    {'firm_code': '2700', 'firm_name': 'Baba Gangaram Fab', 'contact_person': 'Adityabhai', 'phone': '9825000001', 'city': 'Surat', 'status': 'Active', 'plan': 'live', 'days_left': 20, 'licence_start': '2025-12-20', 'licence_end': '2026-12-20', 'source': 'admin'},
     {'firm_code': '5360', 'firm_name': 'Bella Fashion', 'phone': '', 'city': 'Ahmedabad', 'status': 'Locked', 'plan': 'demo', 'days_left': -4, 'source': 'signup'},
     {'firm_code': '0709', 'firm_name': 'Perfect Accounting', 'city': 'Surat', 'status': 'Active', 'plan': 'live', 'days_left': 300, 'source': 'admin'},
 ]
@@ -37,7 +37,10 @@ def fake_texora(route, _req=None, calls=None):
         if body['op'] == 'extend': f['days_left'] += body['days']
         if body['op'] == 'lock': f['status'] = 'Locked'
         if body['op'] == 'unlock': f['status'] = 'Active'
-        if body['op'] == 'live': f.update(plan='live', days_left=365, status='Active')
+        if body['op'] == 'live':
+            from datetime import date
+            s0, e0 = date.fromisoformat(body['start']), date.fromisoformat(body['end'])
+            f.update(plan='live', status='Active', licence_start=body['start'], licence_end=body['end'], days_left=(e0 - date(2026, 12, 1)).days)
         out = {'success': True, 'firm': f}
     elif a == 'tickets':
         out = {'success': True, 'tickets': TICKETS}
@@ -383,11 +386,21 @@ with sync_playwright() as p:
     check('clients: firm sheet', 'Vickybhai' in o.inner_text('#fm-body') and 'Demo, 2d left' in o.inner_text('#fm-body'))
     o.click('[data-action=firmExtend][data-days="7"]'); o.wait_for_timeout(500)
     check('clients: demo extended', any(c.get('op') == 'extend' and c.get('days') == 7 for c in firm_calls) and 'Demo, 9d left' in o.inner_text('#fm-body'))
-    o.click('[data-action=firmAsk][data-arg=live]'); o.wait_for_timeout(200)
-    check('clients: asks before going live', 'Make this firm a live client' in o.inner_text('#fm-body'))
+    check('clients: demo has Make live, not Change dates', 'Change licence dates' not in o.inner_text('#fm-body'))
+    o.click('[data-action=firmDates][data-arg=live]'); o.wait_for_timeout(200)
+    today = o.evaluate("new Date().toLocaleDateString('en-CA')")
+    check('clients: live dates start today, end a year later', o.input_value('#fm-ls') == today and o.input_value('#fm-le')[:4] == str(int(today[:4]) + 1) and '365 days' in o.inner_text('#fm-span'))
+    o.fill('#fm-le', today); o.wait_for_timeout(100)
+    check('clients: end before start is refused', o.is_disabled('#fm-live-go') and 'after the start' in o.inner_text('#fm-span'))
+    end = f"{int(today[:4]) + 2}{today[4:]}"
+    o.fill('#fm-le', end); o.wait_for_timeout(100)
     o.screenshot(path=f'{OUT}/e2e-firm.png')
-    o.click('#fm-go'); o.wait_for_timeout(500)
-    check('clients: made live', any(c.get('op') == 'live' for c in firm_calls) and 'Live, 365d left' in o.inner_text('#fm-body'))
+    o.click('#fm-live-go'); o.wait_for_timeout(500)
+    check('clients: made live with the chosen dates', any(c.get('op') == 'live' and c.get('start') == today and c.get('end') == end for c in firm_calls) and 'Licence until' in o.inner_text('#fm-body'))
+    check('clients: a live client gets Change licence dates, not Make live', 'Change licence dates' in o.inner_text('#fm-body') and o.locator('[data-action=firmDates][data-arg=live]').count() == 0)
+    o.click('[data-action=firmDates][data-arg=dates]'); o.wait_for_timeout(200)
+    check('clients: change dates shows the current ones', o.input_value('#fm-ls') == today and o.input_value('#fm-le') == end)
+    o.click('#box-fmlive [data-action=hideBox]'); o.wait_for_timeout(100)
     check('clients: firm sheet lists its tickets', '1 open of 2' in o.inner_text('#fm-body'))
     o.click('[data-change=acStep][data-step=training]'); o.wait_for_timeout(400)
     check('clients: onboarding step ticked', '2 of 5' in o.inner_text('#fm-body'))
@@ -425,11 +438,12 @@ with sync_playwright() as p:
     o.fill('#py-amt', '10000'); o.wait_for_timeout(100)
     o.click('#py-gst [data-v=yes]'); o.wait_for_timeout(100)
     check('billing: total with GST', '11,800' in o.inner_text('#py-total'))
-    check('billing: offers to start the licence', o.is_checked('#py-renew'))
+    check('billing: offers to set the licence', o.is_checked('#py-renew'))
+    check('billing: renewal carries on from the current end date', o.input_value('#py-ls') == '2026-12-20' and o.input_value('#py-le') == '2027-12-20')
     o.screenshot(path=f'{OUT}/e2e-payment.png')
     o.click('#py-save'); o.wait_for_timeout(700)
     check('billing: saved with an invoice number', '/0001' in o.inner_text('#py-done-t') and 'Invoice TX/' in o.inner_text('#py-done-t'))
-    check('billing: licence renewed on the server', any(c.get('op') == 'live' and c.get('code') == '2700' for c in firm_calls))
+    check('billing: licence renewed on the server', any(c.get('op') == 'live' and c.get('code') == '2700' and c.get('start') == '2026-12-20' and c.get('end') == '2027-12-20' for c in firm_calls))
     check('billing: receipt on WhatsApp', o.get_attribute('#py-wa', 'href').startswith('https://wa.me/919825000001?text='))
     o.click('#py-done [data-action=close]'); o.wait_for_timeout(300)
     check('billing: payment listed with its total', '₹11,800' in o.inner_text('#l-pays') and '₹11,800' in o.inner_text('#bl-kpis'))
