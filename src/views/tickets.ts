@@ -191,4 +191,5 @@ addCareAlert(() => {
 });
 
 /** Load tickets the first time Support opens, and keep the open count on the sidebar. */
-export const startTickets = (): void => { void loadTickets(); };
+export const startTickets = (): Promise<void> => loadTickets();
+export const careTickets = () => ({ tickets: view.tickets, meta: view.meta });

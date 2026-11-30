@@ -105,13 +105,15 @@ addCareAlert(() => {
   return careAlert('billing', `${due.length} licence renewal${due.length === 1 ? '' : 's'} due in 15 days`, ended ? `${ended} already ended. Send a reminder from Billing.` : 'Send a reminder from Billing.');
 });
 
-export const startBilling = (): void => {
+export const carePayments = (): Payment[] => view.payments;
+
+export const startBilling = async (): Promise<void> => {
   if (bLevel() < 1) return;
   if (!view.watching) {
     view.watching = true;
-    watchPayments((ps) => { view.payments = ps; renderBilling(); refreshFirmPays(); }, (e) => console.error('Could not load payments', e));
+    watchPayments((ps) => { view.payments = ps; renderBilling(); refreshFirmPays(); refreshCare(); }, (e) => console.error('Could not load payments', e));
   }
-  void loadFirms();
+  await loadFirms();
 };
 
 /* ---------- Payment sheet ---------- */
@@ -264,7 +266,7 @@ function refreshFirmPays(): void {
   el('fm-pay-n').textContent = list.length ? rupees(sumTotal(list)) : '';
   html('fm-pays', list.length ? list.map(payRow).join('') : empty('No payments recorded', ''));
 }
-onFirmRender(() => { if (bLevel() >= 1) { startBilling(); refreshFirmPays(); } });
+onFirmRender(() => { if (bLevel() >= 1) { void startBilling(); refreshFirmPays(); } });
 
 on({
   openPayment: (b) => openPayment(b.dataset.arg),

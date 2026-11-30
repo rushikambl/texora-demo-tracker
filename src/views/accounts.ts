@@ -1,6 +1,6 @@
 import { saveAccount, watchAccounts, type Account } from '../data/firebase';
 import { level } from '../domain/access';
-import type { Firm } from '../domain/clients';
+import { ONBOARDING, type Firm } from '../domain/clients';
 import { me, session } from '../session';
 import { state, userName } from '../state';
 import { on } from '../ui/actions';
@@ -8,14 +8,9 @@ import { fail, toast } from '../ui/toast';
 import { ago } from '../utils/dates';
 import { el, esc, select, setVal, val } from '../utils/dom';
 import { addFirmSection, findFirm, onFirmRender, refreshFirm } from './clients';
+import { refreshCare } from './today';
 
-/** Onboarding steps the team ticks off for each client. Going live is read from the Texora server. */
-const STEPS: { key: string; label: string }[] = [
-  { key: 'training', label: 'Training given' },
-  { key: 'masters', label: 'Masters set up (parties, designs, yarn)' },
-  { key: 'import', label: 'Old data and opening stock entered' },
-  { key: 'daily', label: 'Using Texora every day' },
-];
+const STEPS = ONBOARDING;
 
 const accounts = { map: new Map<string, Account>(), watching: false };
 const cLevel = (): number => (session.user ? level(session.user, 'clients') : 0);
@@ -53,12 +48,17 @@ addFirmSection((f) => {
   </div>`;
 });
 
+/** Start listening to account managers, onboarding and notes (once). */
+export const startAccounts = (): void => {
+  if (cLevel() < 1 || accounts.watching) return;
+  accounts.watching = true;
+  watchAccounts((m) => { accounts.map = m; refreshFirm(); refreshCare(); }, (e) => console.error('Could not load client accounts', e));
+};
+export const careAccounts = (): Map<string, Account> => accounts.map;
+
 onFirmRender((f) => {
   if (cLevel() < 1) return;
-  if (!accounts.watching) {
-    accounts.watching = true;
-    watchAccounts((m) => { accounts.map = m; refreshFirm(); }, (e) => console.error('Could not load client accounts', e));
-  }
+  startAccounts();
   const m = document.getElementById('ac-mgr') as HTMLSelectElement | null;
   if (m) m.value = accountOf(f.firm_code).manager || '';
 });

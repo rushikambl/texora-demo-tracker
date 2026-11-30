@@ -1,7 +1,9 @@
 import { csvCell } from '../domain/csv';
 import { PERIODS, rangeFor, type PeriodKey } from '../domain/periods';
 import { fileSlug } from '../domain/settings';
-import { reportsFor, totalsOf, type Cell, type Col, type Group, type ReportDef, type ReportResult } from '../domain/reportDefs';
+import { level } from '../domain/access';
+import { CARE_REPORTS } from '../domain/careReports';
+import { reportsFor, totalsOf, type Cell, type CareData, type Col, type Group, type ReportDef, type ReportResult } from '../domain/reportDefs';
 import { can } from '../domain/roles';
 import { me, session } from '../session';
 import { state } from '../state';
@@ -13,8 +15,13 @@ import { el, esc, html, input, select, setVal, show } from '../utils/dom';
 import { money } from '../utils/format';
 import { downloadCsv } from '../utils/download';
 import { openDetail } from '../sheets/leadDetail';
+import { careAccounts, startAccounts } from './accounts';
+import { carePayments, startBilling } from './billing';
+import { careFirms, startClients } from './clients';
+import { careTickets, startTickets } from './tickets';
+import { onCareChange } from './today';
 
-const GROUPS: Group[] = ['Pipeline', 'Demos', 'Team & sources', 'Revenue', 'Lost & market', 'Activity'];
+const GROUPS: Group[] = ['Client care', 'Pipeline', 'Demos', 'Team & sources', 'Revenue', 'Lost & market', 'Activity'];
 
 const view = {
   id: '' as string,
@@ -30,7 +37,22 @@ const view = {
 
 const defs = (): ReportDef[] => {
   const u = me();
-  return reportsFor(u.role, can(u.role, 'seeValue'));
+  return reportsFor(u.role, can(u.role, 'seeValue'), CARE_REPORTS, (m) => level(u, m) >= 1);
+};
+
+/** Client-care data as the other pages have it loaded. */
+const careData = (): CareData => {
+  const t = careTickets();
+  return { firms: careFirms(), tickets: t.tickets, ticketMeta: t.meta, payments: carePayments(), accounts: careAccounts(), ourGstin: state.settings.gstin };
+};
+
+/** Load what a client-care report needs; each page redraws an open report when its data arrives. */
+const loadCare = (def: ReportDef): void => {
+  if (!def.needs) return;
+  void startClients();
+  startAccounts();
+  if (def.needs === 'tickets') void startTickets();
+  if (def.needs === 'billing') void startBilling();
 };
 
 const fmtCell = (c: Col, v: Cell): string => {
@@ -77,7 +99,9 @@ const fillFilters = (def: ReportDef): void => {
   const people = state.users.filter((x) => ['owner', 'admin', 'sales'].includes(x.role)).sort((a, b) => a.name.localeCompare(b.name));
   html('rp-owner', `<option value="">Everyone</option>${people.map((p) => `<option value="${esc(p.uid)}">${esc(p.name)}</option>`).join('')}<option value="__none">Unassigned</option>`);
   select('rp-owner').value = view.owner;
-  show('rp-owner-wrap', mgr, 'flex');
+  // Assigned-to and source filter leads; client-care reports have neither.
+  show('rp-owner-wrap', mgr && !def.needs, 'flex');
+  show('rp-source-wrap', !def.needs, 'flex');
   const sources = [...new Set(state.leads.map((l) => l.src || 'Not set'))].sort();
   html('rp-source', `<option value="">All sources</option>${sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}`);
   select('rp-source').value = view.source;
@@ -90,7 +114,7 @@ const draw = (): void => {
   const range = rangeFor(view.period, new Date(), { from: view.from, to: view.to });
   const res = def.build({
     leads: filteredLeads(), users: state.users, range, now: new Date(),
-    seeValue: can(u.role, 'seeValue'), seePhone: can(u.role, 'seePhone'),
+    seeValue: can(u.role, 'seeValue'), seePhone: can(u.role, 'seePhone'), care: def.needs ? careData() : undefined,
   });
   if (view.sortKey && res.cols.some((c) => c.key === view.sortKey)) {
     const col = res.cols.find((c) => c.key === view.sortKey) as Col;
@@ -117,7 +141,8 @@ const draw = (): void => {
       const sorted = view.sortKey === c.key;
       return `<th class="${isNum(c) ? 'n' : ''}" aria-sort="${sorted ? (view.sortDir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-action="sortReport" data-arg="${esc(c.key)}">${esc(c.label)}${sorted ? `<span aria-hidden="true">${view.sortDir > 0 ? ' ↑' : ' ↓'}</span>` : ''}</button></th>`;
     }).join('')}</tr></thead>
-    <tbody>${res.rows.map((r) => `<tr${r.leadId ? ` class="link" data-action="detail" data-arg="${esc(r.leadId)}" tabindex="0"` : ''}>${res.cols.map((c) =>
+    <tbody>${res.rows.map((r) => `<tr${r.leadId ? ` class="link" data-action="detail" data-arg="${esc(r.leadId)}" tabindex="0"`
+      : r.firm ? ` class="link" data-action="openFirm" data-arg="${esc(r.firm)}" tabindex="0"` : ''}>${res.cols.map((c) =>
       `<td class="${isNum(c) ? 'n' : ''}">${fmtCell(c, r.cells[c.key])}</td>`).join('')}</tr>`).join('')}</tbody>
     ${tot ? `<tfoot><tr>${res.cols.map((c, i) => `<td class="${isNum(c) ? 'n' : ''}">${i === 0 ? 'Total' : c.key in tot ? fmtCell(c, tot[c.key]) : ''}</td>`).join('')}</tr></tfoot>` : ''}
   </table>` : empty('Nothing to show', def.dated ? 'Try a longer date range or clear the filters.' : 'There is no data for this report yet.'));
@@ -133,11 +158,16 @@ const openReport = (id: string): void => {
   el('rp-title').textContent = def.title;
   el('rp-desc').textContent = def.desc;
   fillFilters(def);
+  loadCare(def);
   el('rp-home').hidden = true;
   el('rp-view').hidden = false;
   draw();
   window.scrollTo({ top: 0 });
 };
+
+onCareChange(() => {
+  if (view.id && !el('rp-view').hidden && defs().find((r) => r.id === view.id)?.needs) draw();
+});
 
 /** Re-run the open report when live data changes. */
 export const refreshReport = (): void => {

@@ -8,7 +8,13 @@ import { money } from '../utils/format';
 /** Client-care reminders other pages add to Today (tickets waiting, demos ending, renewals due). */
 const care: (() => string)[] = [];
 export const addCareAlert = (fn: () => string): void => { care.push(fn); };
-export const refreshCare = (): void => { html('care-alerts', care.map((fn) => fn()).join('')); };
+const careWatchers: (() => void)[] = [];
+/** Run when any client-care data changes (the Reports page redraws an open client-care report). */
+export const onCareChange = (fn: () => void): void => { careWatchers.push(fn); };
+export const refreshCare = (): void => {
+  html('care-alerts', care.map((fn) => fn()).join(''));
+  careWatchers.forEach((fn) => fn());
+};
 
 /** One reminder row that opens a page. */
 export const careAlert = (tab: string, title: string, text: string, filter = ''): string =>

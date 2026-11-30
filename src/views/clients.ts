@@ -147,6 +147,7 @@ export const refreshFirm = (): void => {
 };
 
 const openFirm = (code: string): void => {
+  if (!findFirm(code)) { toast(clientsLevel() < 1 ? 'Your role cannot open Texora clients' : 'That firm is still loading. Try again in a moment.'); return; }
   view.openCode = code;
   renderFirm(code);
   openSheet('firmOv');
@@ -196,4 +197,5 @@ addCareAlert(() => {
 });
 
 /** Load Texora firms the first time Clients opens (and again when asked). */
-export const startClients = (): void => { void loadFirms(); };
+export const startClients = (): Promise<void> => loadFirms();
+export const careFirms = (): Firm[] => view.firms;
