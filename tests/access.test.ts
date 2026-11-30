@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ceiling, cleanMods, defaultMods, hasModule, level, MODULES, roleFields, roleName, tabsOf } from '../src/domain/access';
+import { ceiling, cleanMods, defaultMods, level, MODULES, roleFields, roleName, tabsOf } from '../src/domain/access';
 import { tabsFor } from '../src/domain/roles';
 import type { CustomRole, Role } from '../src/types';
 
@@ -47,7 +47,7 @@ describe('custom roles', () => {
   it('opens the Clients page for any base when the role allows it', () => {
     const tabs = tabsOf({ role: 'sales', mods: cleanMods('sales', { ...defaultMods('sales'), clients: 1 }) });
     expect(tabs).toContain('clients');
-    expect(hasModule({ role: 'sales', mods: null }, 'clients')).toBe(false);
+    expect(level({ role: 'sales', mods: null }, 'clients')).toBe(0);
   });
 
   it('can hide a lead module from a role', () => {
