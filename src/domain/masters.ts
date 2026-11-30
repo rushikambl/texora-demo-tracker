@@ -54,3 +54,9 @@ export const missingMasters = (leads: Lead[], masters: Master[]): [MasterType, s
   });
   return out;
 };
+
+/**
+ * New master entries get an id made from their type and name, so two people adding "Pintu" at the same moment
+ * write the same document instead of two copies.
+ */
+export const masterId = (t: MasterType, name: string): string => `${t}:${name.trim().toLowerCase().replace(/[/\s]+/g, ' ')}`;
