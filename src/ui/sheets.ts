@@ -6,9 +6,18 @@ let opener: Element | null = null;
 
 const sheetOf = (id: string): HTMLElement => el(id).querySelector<HTMLElement>('.sheet') as HTMLElement;
 
+/** The open sheet on top (the one Escape and Tab act on). */
+const topSheet = (): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>('.overlay.open')]
+  .sort((a, b) => (Number(a.style.zIndex) || 0) - (Number(b.style.zIndex) || 0)).pop();
+
+/** Each sheet opens above whatever is already open (a firm opened from a ticket sits on top of it). */
+let top = 200;
+
 export const openSheet = (id: string): void => {
   const ov = el(id);
   if (ov.classList.contains('open')) return;
+  top = document.querySelector('.overlay.open') ? top + 1 : 200;
+  ov.style.zIndex = String(top);
   opener = document.activeElement;
   const sheet = sheetOf(id);
   sheet.classList.remove('tried');
@@ -141,7 +150,7 @@ export const startSheets = (): void => {
     });
   });
   document.addEventListener('keydown', (e) => {
-    const open = [...document.querySelectorAll<HTMLElement>('.overlay.open')].pop();
+    const open = topSheet();
     if (!open) return;
     if (e.key === 'Escape') {
       closeSheet(open.id);

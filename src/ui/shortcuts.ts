@@ -8,7 +8,7 @@ import { canOpen, currentTab, go, type Tab } from '../views/nav';
 import { el, html } from '../utils/dom';
 
 /** Same scheme as TradeJournal: one letter per page, N for new, ? for this list, Esc to close. */
-const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', p: 'pipeline', a: 'agenda', r: 'reports', c: 'clients', m: 'masters', t: 'team', b: 'dashboard', s: 'settings' };
+const PAGE_KEYS: Record<string, Tab> = { d: 'today', l: 'leads', p: 'pipeline', a: 'agenda', r: 'reports', c: 'clients', u: 'tickets', y: 'billing', m: 'masters', t: 'team', b: 'dashboard', s: 'settings' };
 const PERIOD_KEYS: Record<string, string> = { '1': 'month', '2': 'last', '3': 'quarter', '4': 'fy' };
 
 const SHORTCUTS: [string[], string][] = [
