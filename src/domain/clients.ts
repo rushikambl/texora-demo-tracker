@@ -99,22 +99,15 @@ export const planTone = (f: Firm): 'red' | 'amber' | 'green' | 'muted' => {
 /** A paying client whose licence is running: the firms that need the most care to delete. */
 export const isLiveClient = (f: Firm): boolean => f.plan === 'live' && !locked(f);
 
-export type FirmOp = 'extend' | 'lock' | 'unlock' | 'live' | 'delete';
+export type FirmOp = 'extend' | 'lock' | 'unlock' | 'live';
 
-/**
- * Which firm changes a level allows. Must match the bridge: extend needs edit, the rest need full,
- * and only the Owner deletes a live client.
- */
-export const firmOps = (lvl: number, f: Firm, owner = false): FirmOp[] => {
+/** Which firm changes a level allows. Must match the bridge: extend needs edit, the rest need full. */
+export const firmOps = (lvl: number, f: Firm): FirmOp[] => {
   const ops: FirmOp[] = [];
   if (lvl >= 2 && f.plan === 'demo') ops.push('extend');
   if (lvl >= 3) {
     ops.push(locked(f) ? 'unlock' : 'lock');
     ops.push('live');
-    if (!isLiveClient(f) || owner) ops.push('delete');
   }
   return ops;
 };
-
-/** What has to be typed before a delete goes through (the bridge checks the same text). */
-export const deleteWord = (f: Firm): string => `DELETE ${f.firm_code}`;
