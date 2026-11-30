@@ -440,11 +440,11 @@
     <div class="sheet-title" id="py-title">Record payment</div>
     <input type="hidden" id="py-id">
     <div id="py-form">
-    <div class="field"><label for="py-firm">Firm</label><select id="py-firm" required aria-describedby="py-firm-err"></select><div class="err" id="py-firm-err">Choose the firm that paid</div></div>
+    <div class="field"><label for="py-firm">Firm</label><select id="py-firm" required data-change="payLicFill" aria-describedby="py-firm-err"></select><div class="err" id="py-firm-err">Choose the firm that paid</div></div>
     <div class="field"><label for="py-kind">For</label><select id="py-kind" data-change="payKind"></select></div>
     <div class="row2 fields2">
       <div class="field"><label for="py-amt">Amount before GST (₹)</label><input id="py-amt" type="number" inputmode="decimal" min="1" step="0.01" required data-input="payCalc" aria-describedby="py-amt-err"><div class="err" id="py-amt-err">Enter the amount</div></div>
-      <div class="field"><label for="py-date">Date received</label><input id="py-date" type="date" required></div>
+      <div class="field"><label for="py-date">Date received</label><input id="py-date" type="date" required data-change="payLicFill"></div>
     </div>
     <div class="field"><span class="flabel" id="py-gst-l">GST</span>
       <div class="seg" role="group" aria-labelledby="py-gst-l" id="py-gst"><button type="button" data-v="yes" data-action="payGst">Add 18% GST</button><button type="button" data-v="no" data-action="payGst">No GST</button></div>
@@ -454,7 +454,14 @@
       <div class="field"><label for="py-ref">Reference (optional)</label><input id="py-ref" type="text" autocomplete="off" placeholder="UTR or cheque number"></div>
     </div>
     <div class="field"><label for="py-note">Note (optional)</label><input id="py-note" type="text" autocomplete="off"></div>
-    <label class="check" id="py-renew-wrap"><input type="checkbox" id="py-renew"> <span>Also start a 1-year licence from today on the Texora server</span></label>
+    <label class="check" id="py-renew-wrap"><input type="checkbox" id="py-renew" data-change="payLic"> <span>Also set the licence dates on the Texora server</span></label>
+    <div id="py-lic">
+      <div class="row2 fields2">
+        <div class="field"><label for="py-ls">Licence from</label><input id="py-ls" type="date" data-input="payLic"></div>
+        <div class="field"><label for="py-le">Licence until</label><input id="py-le" type="date" data-input="payLic"></div>
+      </div>
+      <div class="help" id="py-lic-help" aria-live="polite"></div>
+    </div>
     <div class="sheet-actions">
       <button class="btn-danger" id="py-del" data-action="deletePayment">Delete</button>
       <button class="btn-ghost" id="py-print" data-action="printPayment">Print invoice</button>
