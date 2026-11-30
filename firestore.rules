@@ -117,6 +117,49 @@ service cloud.firestore {
       allow delete: if hasRole(['owner']);
     }
 
+    // Support tickets live on the Texora server; the team's notes, owner and priority for each live here.
+    // View reads; Edit adds notes and takes tickets for themselves; Full assigns anyone.
+    match /tickets/{ticketId} {
+      allow read: if isUser() && profile().active == true && lvl('tickets') >= 1;
+      allow create, update: if isUser() && profile().active == true && lvl('tickets') >= 2
+        && request.resource.data.keys().hasOnly(['assignee', 'priority', 'notes', 'firm', 'updatedAt', 'updatedBy'])
+        && request.resource.data.get('priority', 'normal') in ['high', 'normal', 'low']
+        && request.resource.data.updatedBy == uid()
+        && (lvl('tickets') >= 3
+          || request.resource.data.get('assignee', null) == (resource == null ? null : resource.data.get('assignee', null))
+          || request.resource.data.get('assignee', null) == uid());
+      allow delete: if false;
+    }
+
+    // Payments from Texora clients. View reads; Edit records new ones; Full corrects or deletes them.
+    function payKeys() { return ['firm', 'firmName', 'kind', 'amount', 'gst', 'date', 'mode', 'ref', 'note', 'invoiceNo', 'createdAt', 'by', 'byName']; }
+    function payOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(payKeys())
+        && d.amount is number && d.amount > 0 && d.amount < 100000000
+        && d.gst is number && d.gst >= 0 && d.gst <= d.amount
+        && d.firm is string && d.firm.size() > 0 && d.date is string && d.invoiceNo is string
+        && d.kind in ['licence', 'renewal', 'setup', 'other'] && d.mode in ['upi', 'bank', 'cheque', 'cash'];
+    }
+    match /payments/{payId} {
+      allow read: if isUser() && profile().active == true && lvl('billing') >= 1;
+      allow create: if isUser() && profile().active == true && lvl('billing') >= 2 && payOk() && request.resource.data.by == uid();
+      allow update: if isUser() && profile().active == true && lvl('billing') >= 3 && payOk();
+      allow delete: if isUser() && profile().active == true && lvl('billing') >= 3;
+    }
+
+    // The team's own record of each Texora client: account manager, onboarding steps, notes.
+    match /accounts/{firmCode} {
+      allow read: if isUser() && profile().active == true && lvl('clients') >= 1;
+      allow create, update: if isUser() && profile().active == true && lvl('clients') >= 2
+        && request.resource.data.keys().hasOnly(['manager', 'steps', 'notes', 'updatedAt', 'updatedBy'])
+        && request.resource.data.updatedBy == uid()
+        && (lvl('clients') >= 3
+          || request.resource.data.get('manager', null) == (resource == null ? null : resource.data.get('manager', null))
+          || request.resource.data.get('manager', null) == uid());
+      allow delete: if false;
+    }
+
     match /leads/{leadId} {
       allow read: if hasRole(['owner', 'admin', 'viewer'])
         || (hasRole(['sales']) && resource.data.assignedTo == uid())
