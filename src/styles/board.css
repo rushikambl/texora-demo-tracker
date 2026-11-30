@@ -1,0 +1,155 @@
+/* Pipeline board, lead import and company details */
+
+/* ---------- List / Board switch ---------- */
+.view-bar{display:flex;align-items:center;gap:12px;padding:12px 16px 4px;flex-wrap:wrap}
+.view-seg{flex:0 0 auto;gap:0}
+.view-seg button{flex:0 0 auto;min-width:72px;min-height:44px;border-radius:0}
+.view-seg button:first-child{border-radius:var(--r) 0 0 var(--r)}
+.view-seg button:last-child{border-radius:0 var(--r) var(--r) 0;margin-left:-1px}
+body:not(.has-board) .view-seg{display:none}
+.import-only{display:none}
+body.can-import .import-only{display:inline-flex;align-items:center;margin-left:auto}
+body:not(.has-board):not(.can-import) #p-leads .view-bar{display:none}
+.pl-sum{font-size:13px;color:var(--muted);margin-left:auto}
+
+/* ---------- Board tools ---------- */
+.pl-tools{display:flex;align-items:center;gap:8px;padding:8px 16px 12px}
+.pl-search{flex:1 1 auto;margin:0;padding:0;min-width:0}
+.pl-f{flex:0 0 40%;max-width:220px}
+.pl-f select{width:100%;min-height:44px;padding:0 12px;background:var(--card);border:1px solid var(--line2);border-radius:var(--r);color:var(--ink);font:16px 'IBM Plex Sans',sans-serif}
+.pl-hint{display:none;font-size:12px;color:var(--muted);margin:0 0 0 auto}
+body.role-viewer .pl-hint{display:none!important}
+.pl-stages{margin-bottom:8px}
+
+/* ---------- Board ---------- */
+.board{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;padding:0 16px 16px;scroll-snap-type:x mandatory;scroll-padding:0 16px;-webkit-overflow-scrolling:touch}
+.pcol-stack{flex:0 0 84vw;max-width:340px;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pcol-stack .pcol{flex:0 0 auto;max-width:none;min-height:120px}
+.pcol{flex:0 0 84vw;max-width:340px;min-width:0;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);display:flex;flex-direction:column;min-height:160px;transition:border-color .15s,background .15s,opacity .15s}
+.pcol-h{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 8px;padding:12px;border-bottom:1px solid var(--line)}
+.pcol-h h3{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
+.pcol-n{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.pcol-sub{grid-column:1/-1;font-size:12px;color:var(--muted);min-height:16px;font-variant-numeric:tabular-nums}
+.pcol-b{display:flex;flex-direction:column;gap:8px;padding:8px}
+.pcol-empty{font-size:12px;color:var(--muted);text-align:center;margin:16px 0;padding:0 8px}
+/* Stage colour is a thin top rule, so the board reads left to right without colouring the cards. */
+.pcol[data-st=call]{border-top:2px solid var(--line2)}
+.pcol[data-st=demo],.pcol[data-st=redemo]{border-top:2px solid var(--blue)}
+.pcol[data-st=given]{border-top:2px solid var(--purple)}
+.pcol[data-st=changes]{border-top:2px solid var(--amber)}
+.pcol[data-st=closed]{border-top:2px solid var(--green)}
+.pcol[data-st=rejected]{border-top:2px solid var(--red)}
+
+/* ---------- Cards ---------- */
+.pc{position:relative;display:flex;background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);transition:border-color .15s,opacity .15s}
+.pc:hover{border-color:#41454C}
+.pc[draggable=true]{cursor:grab}
+.pc.lifted{opacity:.45}
+.pc.hot::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--red)}
+.pc-main{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 4px 12px 12px;cursor:pointer}
+.pc-main:focus-visible,.pc-move:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:var(--r)}
+.pc-top{display:flex;align-items:center;gap:8px;min-width:0}
+.pc-name{flex:1;min-width:0;font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-foot{display:flex;align-items:baseline;gap:8px;margin-top:4px;min-height:18px;min-width:0}
+.pc-foot .lead-meta{font-size:12px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.pc-val{flex:0 0 auto;font-size:12px;font-weight:500;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pc-own{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--line2);color:var(--ink2);font-size:10px;font-weight:600;display:grid;place-items:center}
+.pc-move{flex:0 0 44px;display:grid;place-items:center;background:none;border:none;border-left:1px solid var(--line);color:var(--muted);cursor:pointer;border-radius:0 var(--r) var(--r) 0}
+.pc-move:hover{color:var(--ink);background:var(--line)}
+body.no-value .pc-val{display:none}
+
+/* While dragging: columns that can take the card stay bright, the rest step back. */
+body.dragging .pcol:not(.can-drop){opacity:.45}
+body.dragging .pcol.can-drop{border-style:dashed;border-color:var(--line2)}
+body.dragging .pcol.over{border-color:var(--blue);background:var(--blue-bg)}
+
+/* Move menu */
+.sheet-sub{font-size:13px;color:var(--muted);margin:-8px 0 12px;line-height:1.45}
+.mv-list{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.mv-list .menu-row span{display:flex;flex-direction:column;gap:2px;padding:8px 0}
+.mv-list .menu-row small{font-size:12px;color:var(--muted)}
+
+@media (min-width:640px){
+  .pcol,.pcol-stack{flex-basis:300px}
+}
+@media (min-width:1024px){
+  .view-bar{padding:24px 0 4px}
+  .view-seg button{min-height:36px}
+  .pl-tools{padding:8px 0 12px}
+  .pl-search{flex:0 1 320px}
+  .pl-f{flex:0 0 200px}
+  .pl-hint{display:block}
+  /* Six equal columns that share the width; scroll sideways only on narrow laptop windows. */
+  .board{padding:0 0 16px;scroll-snap-type:none;gap:8px}
+  .pcol,.pcol-stack{flex:1 1 0;min-width:168px;max-width:none}
+  .pcol-b{max-height:calc(100vh - 280px);overflow-y:auto;scrollbar-width:thin}
+  .pcol-stack .pcol-b{max-height:calc(50vh - 190px)}
+  .pc-main{padding-right:12px}
+  .pc-move{position:absolute;top:6px;right:6px;width:28px;height:28px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card);opacity:0}
+  .pc:hover .pc-move,.pc-move:focus-visible{opacity:1}
+}
+@media (min-width:1024px) and (hover:none){ .pc-move{opacity:1} }
+
+/* ---------- Import ---------- */
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 16px;border:1px dashed var(--line2);border-radius:var(--r-card);background:var(--card2);color:var(--ink2);cursor:pointer;text-align:center;margin-bottom:12px}
+.drop b{font-size:15px;font-weight:500;color:var(--ink)}
+.drop span{font-size:12px;color:var(--muted)}
+.drop:hover{border-color:var(--blue)}
+.drop:has(+ #imp-file:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.imp-err{display:none;margin-bottom:12px}
+.btn-link-plain{background:none;border:none;color:var(--blue);font:500 13px 'IBM Plex Sans',sans-serif;cursor:pointer;padding:8px 0;min-height:40px}
+.imp-file-name{font-size:13px;color:var(--ink2);margin:0 0 12px;word-break:break-all}
+.imp-map{display:grid;grid-template-columns:1fr;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.imp-row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:12px;padding:8px 12px;font-size:13px;color:var(--ink2)}
+.imp-row+.imp-row{border-top:1px solid var(--line)}
+.imp-row select{min-height:44px;padding:0 8px;background:var(--card);border:1px solid var(--line2);border-radius:var(--r);color:var(--ink);font:16px 'IBM Plex Sans',sans-serif;min-width:0}
+.imp-row .req{font-style:normal;font-size:12px;color:var(--muted);display:block}
+.imp-sum{font-size:14px;color:var(--ink2);line-height:1.5;margin:4px 0 12px}
+.imp-sum b{color:var(--ink);font-weight:600}
+.imp-preview{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+.imp-preview:empty{display:none}
+.imp-preview .th-s{display:block;padding:8px 12px;font-size:12px}
+.imp-preview td{padding:8px 12px}
+.imp-more{font-size:12px;color:var(--muted);padding:8px 12px;margin:0}
+.imp-skipped summary{font-size:13px;color:var(--blue);cursor:pointer;min-height:36px;display:flex;align-items:center}
+.imp-skipped ul{margin:4px 0 12px;padding-left:18px;font-size:12px;color:var(--muted);line-height:1.6;max-height:180px;overflow-y:auto}
+.imp-foot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--card);padding:12px 0 8px;margin-top:8px;border-top:1px solid var(--line);display:none}
+.imp-foot .btn-primary{flex:2}
+.imp-foot .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+@media (min-width:1024px){
+  #impOv .sheet{width:640px;max-width:640px}
+  .imp-row select,.pl-f select{font-size:14px;min-height:40px}
+  .imp-row{grid-template-columns:160px 1fr}
+  .imp-foot{bottom:-24px}
+}
+
+/* ---------- Company details ---------- */
+.set-wrap{display:grid;grid-template-columns:1fr;gap:24px;padding:16px}
+.set-form{min-width:0}
+.set-intro{font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+.field label small{font-weight:400;color:var(--muted);margin-left:4px}
+.set-2{display:grid;grid-template-columns:1fr;gap:0 12px}
+.set-err{display:block;min-height:0;margin-bottom:8px}
+.set-err:empty{display:none}
+.set-actions{display:flex;gap:8px;margin-top:8px}
+.set-actions .btn-ghost{flex:1}
+.set-actions .btn-primary{flex:2}
+.set-side-t{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
+/* The preview is paper, because that is where this header ends up. */
+.letterhead{background:#FAFAF9;color:#1A1A1A;border-radius:var(--r);padding:20px 20px 16px;box-shadow:0 0 0 1px var(--line2)}
+.lh-co{font-size:18px;font-weight:600;letter-spacing:-.2px}
+.lh-tag{font-size:13px;color:#444;margin-top:2px}
+.lh-line{font-size:12px;color:#444;margin-top:4px;line-height:1.4;word-break:break-word}
+.lh-rule{height:2px;background:#1A1A1A;margin:12px 0 10px}
+.lh-doc{font-size:12px;color:#666}
+@media (min-width:640px){ .set-2{grid-template-columns:1fr 1fr} }
+@media (min-width:1024px){
+  .set-wrap{grid-template-columns:minmax(0,560px) minmax(0,420px);gap:40px;padding:24px 0}
+  .set-side{position:sticky;top:88px;align-self:start}
+}
+
+/* Printed letterhead lines */
+.rp-print-lines{font-size:11px;color:#444;line-height:1.45;margin:2px 0 6px}
+@media screen{ .rp-print-lines{display:none} }
+.set-h{font-size:20px;font-weight:600;margin:16px 16px 0;letter-spacing:-.2px}
