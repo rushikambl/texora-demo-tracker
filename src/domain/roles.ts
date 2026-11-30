@@ -19,11 +19,11 @@ export const ROLES: Record<Role, RoleInfo> = {
 export const ROLE_ORDER: Role[] = ['owner', 'admin', 'sales', 'demo', 'support', 'partner', 'viewer'];
 
 export type Perm =
-  | 'addLead' | 'deleteLead' | 'reassign' | 'seeValue' | 'seePhone' | 'export' | 'editMasters' | 'manageUsers';
+  | 'addLead' | 'deleteLead' | 'reassign' | 'seeValue' | 'seePhone' | 'export' | 'editMasters' | 'manageUsers' | 'import' | 'settings';
 
 const PERMS: Record<Role, Perm[]> = {
-  owner: ['addLead', 'deleteLead', 'reassign', 'seeValue', 'seePhone', 'export', 'editMasters', 'manageUsers'],
-  admin: ['addLead', 'reassign', 'seeValue', 'seePhone', 'export', 'editMasters', 'manageUsers'],
+  owner: ['addLead', 'deleteLead', 'reassign', 'seeValue', 'seePhone', 'export', 'editMasters', 'manageUsers', 'import', 'settings'],
+  admin: ['addLead', 'reassign', 'seeValue', 'seePhone', 'export', 'editMasters', 'manageUsers', 'import', 'settings'],
   sales: ['addLead', 'seeValue', 'seePhone'],
   demo: ['seePhone'],
   support: ['seeValue', 'seePhone'],
@@ -33,16 +33,16 @@ const PERMS: Record<Role, Perm[]> = {
 
 export const can = (role: Role, perm: Perm): boolean => PERMS[role].includes(perm);
 
-export type Tab = 'today' | 'dashboard' | 'leads' | 'agenda' | 'reports' | 'clients' | 'masters' | 'team';
+export type Tab = 'today' | 'dashboard' | 'leads' | 'pipeline' | 'agenda' | 'reports' | 'clients' | 'masters' | 'team' | 'settings';
 
 const TABS: Record<Role, Tab[]> = {
-  owner: ['today', 'dashboard', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
-  admin: ['today', 'dashboard', 'leads', 'agenda', 'reports', 'clients', 'masters', 'team'],
-  sales: ['today', 'dashboard', 'leads', 'agenda', 'reports'],
-  demo: ['today', 'dashboard', 'leads', 'agenda', 'reports'],
+  owner: ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports', 'clients', 'masters', 'team', 'settings'],
+  admin: ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports', 'clients', 'masters', 'team', 'settings'],
+  sales: ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports'],
+  demo: ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports'],
   support: ['clients', 'reports'],
   partner: ['leads'],
-  viewer: ['dashboard', 'reports', 'clients'],
+  viewer: ['dashboard', 'pipeline', 'reports', 'clients'],
 };
 
 export const tabsFor = (role: Role): Tab[] => TABS[role];
