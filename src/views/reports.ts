@@ -1,5 +1,7 @@
 import { leadsToCsv } from '../domain/csv';
 import { buildReport, type Period } from '../domain/reports';
+import { can } from '../domain/roles';
+import { session } from '../session';
 import { state } from '../state';
 import { on } from '../ui/actions';
 import { empty } from '../ui/components';
@@ -15,20 +17,22 @@ const bar = (label: string, value: number, max: number, color: string, extra = '
 
 export const renderReports = (): void => {
   const r = buildReport(state.leads, state.period);
-  const kpis: [string, string][] = [
-    [String(r.added.length), 'Leads added'], [String(r.givenCount), 'Demos given'], [String(r.won.length), 'Deals won'],
-    [money(r.revenue), 'Revenue won'], [`${r.winRate}%`, 'Win rate (won vs lost)'], [money(r.pipeline), 'Open pipeline'],
-    [r.won.length ? money(r.revenue / r.won.length) : '—', 'Average deal'], [String(r.lost.length), 'Leads lost'],
+  const showMoney = !!session.user && can(session.user.role, 'seeValue');
+  // [value, label, is it money]
+  const kpis: [string, string, boolean][] = [
+    [String(r.added.length), 'Leads added', false], [String(r.givenCount), 'Demos given', false], [String(r.won.length), 'Deals won', false],
+    [money(r.revenue), 'Revenue won', true], [`${r.winRate}%`, 'Win rate (won vs lost)', false], [money(r.pipeline), 'Open pipeline', true],
+    [r.won.length ? money(r.revenue / r.won.length) : '—', 'Average deal', true], [String(r.lost.length), 'Leads lost', false],
   ];
-  html('kpis', kpis.map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join(''));
+  html('kpis', kpis.filter(([, , isMoney]) => showMoney || !isMoney).map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join(''));
 
   const top = r.funnel[0][1];
   html('funnel', r.funnel.map(([l, v], i) =>
     bar(l, v, top, FUNNEL_COLORS[i], i && top ? ` <small>${Math.round((v * 100) / top)}%</small>` : '')).join(''));
 
   html('sources', r.sources.length
-    ? `<table class="tbl"><thead><tr><th>Source</th><th class="n">Leads</th><th class="n">Won</th><th class="n">Revenue</th></tr></thead><tbody>${
-      r.sources.map((s) => `<tr><td>${esc(s.name)}</td><td class="n">${s.leads}</td><td class="n">${s.won}</td><td class="n">${money(s.revenue)}</td></tr>`).join('')}</tbody></table>`
+    ? `<table class="tbl"><thead><tr><th>Source</th><th class="n">Leads</th><th class="n">Won</th>${showMoney ? '<th class="n">Revenue</th>' : ''}</tr></thead><tbody>${
+      r.sources.map((s) => `<tr><td>${esc(s.name)}</td><td class="n">${s.leads}</td><td class="n">${s.won}</td>${showMoney ? `<td class="n">${money(s.revenue)}</td>` : ''}</tr>`).join('')}</tbody></table>`
     : `<div class="lead-list">${empty('No leads in this period', '')}</div>`);
 
   const maxReason = Math.max(1, ...r.reasons.map((x) => x.count));

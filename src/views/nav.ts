@@ -1,10 +1,12 @@
+import { can, tabsFor, type Tab } from '../domain/roles';
+import { session } from '../session';
 import { on } from '../ui/actions';
 import { el } from '../utils/dom';
 
-export type Tab = 'today' | 'leads' | 'agenda' | 'reports' | 'clients' | 'masters';
+export type { Tab };
 
 export const TAB_TITLE: Record<Tab, string> = {
-  today: 'Today', leads: 'Leads', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters',
+  today: 'Today', leads: 'Leads', agenda: 'Agenda', reports: 'Reports', clients: 'Clients', masters: 'Masters', team: 'Team',
 };
 
 let current: Tab = 'today';
@@ -13,7 +15,27 @@ export const currentTab = (): Tab => current;
 const listeners: ((tab: Tab) => void)[] = [];
 export const onTabChange = (fn: (tab: Tab) => void): void => { listeners.push(fn); };
 
-export const go = (tab: Tab): void => {
+const allowed = (): Tab[] => (session.user ? tabsFor(session.user.role) : ['today']);
+export const canOpen = (tab: Tab): boolean => allowed().includes(tab);
+
+/** Hide every navigation button the signed-in role can't use. */
+export const applyNav = (): void => {
+  const tabs = allowed();
+  document.querySelectorAll<HTMLElement>('.tab, .sb-item').forEach((b) => {
+    b.hidden = !tabs.includes(b.dataset.arg as Tab);
+  });
+  // Drop group headings whose items are all hidden.
+  document.querySelectorAll<HTMLElement>('.sb-grp').forEach((g) => {
+    let n = g.nextElementSibling as HTMLElement | null;
+    let any = false;
+    while (n && !n.classList.contains('sb-grp')) { if (!n.hidden) any = true; n = n.nextElementSibling as HTMLElement | null; }
+    g.hidden = !any;
+  });
+  document.body.classList.toggle('one-tab', tabs.filter((t) => t !== 'masters' && t !== 'team').length < 2);
+};
+
+export const go = (want: Tab): void => {
+  const tab = canOpen(want) ? want : allowed()[0];
   document.querySelectorAll<HTMLElement>('.panel').forEach((p) => p.classList.toggle('active', p.id === `p-${tab}`));
   current = tab;
   el('pg-title').textContent = TAB_TITLE[tab];
@@ -24,7 +46,8 @@ export const go = (tab: Tab): void => {
     if (active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  el('fab').classList.toggle('hide', tab === 'reports' || tab === 'clients' || tab === 'masters');
+  const mayAdd = !!session.user && can(session.user.role, 'addLead');
+  el('fab').classList.toggle('hide', !mayAdd || !['today', 'leads', 'agenda'].includes(tab));
   el('mastersBtn').classList.toggle('on', tab === 'masters');
   window.scrollTo({ top: 0 });
   listeners.forEach((fn) => fn(tab));

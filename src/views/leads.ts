@@ -1,5 +1,5 @@
 import { isActive, nextDate, STATUS_LABEL } from '../domain/leads';
-import { state } from '../state';
+import { state, userName } from '../state';
 import type { Lead, Status } from '../types';
 import { on } from '../ui/actions';
 import { empty, leadRow, listRight } from '../ui/components';
@@ -18,6 +18,7 @@ const FILTERS: Filter[] = [
   { id: 'f-acc-f', any: 'Any accountant', values: (l) => [l.accountant || ''], match: (l, v) => same(l.accountant, v), empty: (l) => !l.accountant },
   { id: 'f-sw-f', any: 'Any software', values: (l) => splitList(l.curSw), match: (l, v) => splitList(l.curSw).some((x) => same(x, v)), empty: (l) => !l.curSw },
   { id: 'f-ref-f', any: 'Any reference', values: (l) => [l.ref || ''], match: (l, v) => same(l.ref, v), empty: (l) => !l.ref },
+  { id: 'f-as-f', any: 'Anyone', values: (l) => [userName(l.assignedTo)], match: (l, v) => same(userName(l.assignedTo), v), empty: (l) => !l.assignedTo },
   { id: 'f-biz-f', any: 'Any business', values: (l) => [l.biz || ''], match: (l, v) => same(l.biz, v), empty: (l) => !l.biz },
 ];
 
