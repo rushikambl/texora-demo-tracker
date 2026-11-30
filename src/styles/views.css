@@ -30,6 +30,10 @@
 .tl-t{font-size:12px;color:var(--muted)}
 .box{background:var(--red-bg);border-radius:var(--r);padding:16px;margin-bottom:12px;display:none}
 .box-t{font-size:14px;font-weight:500;margin-bottom:12px}
+.box-calm{background:var(--card2);border:1px solid var(--line)}
+.help{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.help.bad{color:var(--red)}
+.box .help{margin:-4px 0 12px}
 
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) translateY(-90px);background:#E8E8E8;color:#141414;padding:12px 16px;border-radius:var(--r);font-size:14px;font-weight:500;z-index:999;white-space:nowrap;transition:transform .25s cubic-bezier(.32,.72,0,1)}
 .toast.show{transform:translateX(-50%) translateY(0)}
