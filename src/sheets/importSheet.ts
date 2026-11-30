@@ -9,10 +9,11 @@ import type { LeadData, MasterType } from '../types';
 import { on } from '../ui/actions';
 import { closeSheet, openSheet } from '../ui/sheets';
 import { fail, toast } from '../ui/toast';
-import { fmtY, today } from '../utils/dates';
+import { fmtY } from '../utils/dates';
 import { el, esc, html, select, show } from '../utils/dom';
 import { money, same, splitList } from '../utils/format';
 import { readXlsx } from '../utils/xlsx';
+import { downloadCsv } from '../utils/download';
 
 const job = { file: '', headers: [] as string[], rows: [] as string[][], map: {} as Mapping, prepared: [] as ImportRow[] };
 
@@ -171,12 +172,5 @@ on({
   },
   impBack: () => { el<HTMLInputElement>('imp-file').value = ''; step(1); },
   impGo: (b) => runImport(b),
-  impTemplate: () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`﻿${IMPORT_TEMPLATE}`], { type: 'text/csv' }));
-    a.download = `lead-import-template-${today()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  },
+  impTemplate: () => downloadCsv('lead-import-sample.csv', IMPORT_TEMPLATE),
 });
