@@ -65,7 +65,7 @@ with sync_playwright() as p:
     m.screenshot(path=f'{OUT}/e2e-leads.png')
 
     # masters: auto-seeded, rename cascades
-    m.click('#mastersBtn'); m.wait_for_timeout(300)
+    m.click('#acctBtn'); m.wait_for_timeout(400); m.click('#ac-masters'); m.wait_for_timeout(400)
     names = m.eval_on_selector_all('#m-list .lead-name', 'e=>e.map(x=>x.textContent)')
     check('masters seeded', {'Pintu', 'Hardik', 'Rakesh'} <= set(names))
     m.click('#m-list .m-row:has-text("Pintu")'); m.wait_for_timeout(400)
@@ -88,7 +88,16 @@ with sync_playwright() as p:
     check('report export', dl.value.suggested_filename.endswith('.csv'))
     m.screenshot(path=f'{OUT}/e2e-reports.png', full_page=True)
     m.click('[data-action=closeReport]'); m.wait_for_timeout(100)
-    m.click('.tab[data-arg=clients]'); m.wait_for_timeout(200)
+    m.click('.tab[data-arg=dashboard]'); m.wait_for_timeout(300)
+    check('phone: dashboard tab and readable chart', m.locator('#dash-kpis .kpi').count() == 6 and m.evaluate("document.querySelector('#dash-trend svg').viewBox.baseVal.width") == 360)
+    m.click('.tab[data-arg=leads]'); m.wait_for_timeout(200)
+    m.click('#sel-toggle'); m.locator('#l-leads .lr .sel input').first.check(); m.wait_for_timeout(200)
+    check('phone: select mode shows the bulk bar', m.is_visible('#bulk') and m.inner_text('#bulk-n') == '1 selected')
+    m.screenshot(path=f'{OUT}/e2e-mobile-bulk.png')
+    m.click('[data-action=bulkClear]'); m.click('#sel-toggle'); m.wait_for_timeout(200)
+    m.click('#acctBtn'); m.wait_for_timeout(400)
+    check('phone: Clients in the account menu', m.is_visible('#ac-clients'))
+    m.click('#ac-clients'); m.wait_for_timeout(400)
     check('clients', m.locator('#l-won .lead-row').count() == 2)
     check('no horizontal scroll', not m.evaluate('document.documentElement.scrollWidth > innerWidth'))
 
