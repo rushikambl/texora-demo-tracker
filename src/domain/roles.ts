@@ -42,7 +42,7 @@ const TABS: Record<Role, Tab[]> = {
   demo: ['today', 'dashboard', 'leads', 'agenda', 'reports'],
   support: ['clients', 'reports'],
   partner: ['leads'],
-  viewer: ['dashboard', 'reports', 'today', 'clients'],
+  viewer: ['dashboard', 'reports', 'clients'],
 };
 
 export const tabsFor = (role: Role): Tab[] => TABS[role];

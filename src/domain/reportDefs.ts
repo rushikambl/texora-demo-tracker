@@ -398,7 +398,12 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 /** Reports a role may open. */
+const SUPPORT_REPORTS = ['won', 'amc', 'monthly', 'activity'];
+
 export const reportsFor = (role: Role, seeValue: boolean): ReportDef[] => {
+  if (role === 'partner') return [];
+  // Support only ever sees won clients, so only the client-side reports are useful to them.
+  if (role === 'support') return REPORTS.filter((r) => SUPPORT_REPORTS.includes(r.id));
   const mgr = role === 'owner' || role === 'admin' || role === 'viewer';
   return REPORTS.filter((r) => (!r.money || seeValue) && (!r.managers || mgr));
 };
