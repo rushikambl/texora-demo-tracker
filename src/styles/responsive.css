@@ -2,7 +2,7 @@
 
 /* ── shared pieces ── */
 .sidebar,.desk-only,.lead-thead,.lead-row .col,.lead-co{display:none}
-.kb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 8px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;font:600 12px/1 'Inter',sans-serif;color:var(--muted);background:var(--card2)}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 8px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;font:600 12px/1 'IBM Plex Sans',sans-serif;color:var(--muted);background:var(--card2)}
 .kb-on-accent{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff}
 .kb-list{display:flex;flex-direction:column;margin-bottom:8px}
 .kb-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -12,7 +12,6 @@
 /* badges: white text needs a darker red to reach 4.5:1 */
 .tab .badge,.sb-badge.warn{background:#C9302B!important}
 /* funnel percentages: 12px minimum */
-.bar-row .val small{font-size:12px}
 
 /* ── phone & tablet ── */
 /* touch targets: 44px minimum below desktop */
@@ -63,7 +62,7 @@
   .sb-brand{display:flex;align-items:center;gap:12px;padding:0 8px 20px}
   .sb-nav{display:flex;flex-direction:column;gap:2px}
   .sb-grp{font-size:12px;font-weight:600;color:var(--muted);padding:16px 12px 8px}
-  .sb-item{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border:none;border-radius:6px;background:none;color:var(--ink2);font:500 14px 'Inter',sans-serif;cursor:pointer;text-align:left}
+  .sb-item{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border:none;border-radius:6px;background:none;color:var(--ink2);font:500 14px 'IBM Plex Sans',sans-serif;cursor:pointer;text-align:left}
   .sb-item svg{width:18px;height:18px;flex-shrink:0}
   .sb-item>span:nth-of-type(1){flex:1}
   .sb-item:hover{background:var(--card2);color:var(--ink)}
@@ -73,10 +72,10 @@
   .sb-badge{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px}
   .sb-badge.warn{color:#fff;background:var(--red);border-radius:9px;min-width:18px;text-align:center}
   .sb-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
-  .sb-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:none;border-radius:6px;background:var(--btn);color:#fff;font:500 15px 'Inter',sans-serif;cursor:pointer}
+  .sb-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:none;border-radius:6px;background:var(--btn);color:#fff;font:500 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
   .sb-add:hover{background:var(--btn-h)}
   .sb-add .kb{margin-left:4px}
-  .sb-keys{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;border:none;background:none;color:var(--muted);font:500 13px 'Inter',sans-serif;cursor:pointer;border-radius:6px}
+  .sb-keys{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;border:none;background:none;color:var(--muted);font:500 13px 'IBM Plex Sans',sans-serif;cursor:pointer;border-radius:6px}
   .sb-keys:hover{background:var(--card2);color:var(--ink2)}
 
   /* top bar becomes a page header */
@@ -91,7 +90,7 @@
   .day-head{padding:20px 0 8px}
 
   /* cards instead of edge-to-edge lists */
-  .lead-list,.bars,.kpis,.tbl{border:1px solid var(--line);border-radius:8px;margin:0;width:100%;overflow:hidden}
+  .lead-list{border:1px solid var(--line);border-radius:8px;margin:0;width:100%;overflow:hidden}
   .alert{margin:16px 0 0;width:100%}
   #maint-alerts:not(:empty){display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 
@@ -129,10 +128,7 @@
   }
 
   /* Reports: KPI strip, then funnel and reasons side by side */
-  .kpis{grid-template-columns:repeat(4,1fr);margin-top:8px}
-  .bar-row{grid-template-columns:160px 1fr 60px}
 
-  .export{margin:24px 0 0;max-width:360px}
 
   /* Masters */
   #p-masters .m-add{padding:0 0 16px;max-width:720px}
