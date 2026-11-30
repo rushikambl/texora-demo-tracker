@@ -1,4 +1,8 @@
+import type { Account, TicketMeta } from '../data/firebase';
+import type { Ticket } from '../data/texora';
 import type { AppUser, Lead, Role } from '../types';
+import type { Payment } from './billing';
+import type { Firm } from './clients';
 import { dayDiff, today as todayStr, ymd } from '../utils/dates';
 import { splitList } from '../utils/format';
 import { isActive, maintenanceDate, maintenanceDays, nextDate, STATUS_LABEL } from './leads';
@@ -7,7 +11,8 @@ import { dateInRange, inRange, lastMonths, type Range } from './periods';
 export type ColKind = 'text' | 'num' | 'money' | 'pct' | 'date' | 'days';
 export interface Col { key: string; label: string; kind: ColKind; total?: boolean }
 export type Cell = string | number | null;
-export interface Row { cells: Record<string, Cell>; leadId?: string }
+/** A row opens its lead, or its Texora firm, when tapped. */
+export interface Row { cells: Record<string, Cell>; leadId?: string; firm?: string }
 export interface ReportResult { cols: Col[]; rows: Row[]; note?: string }
 
 export interface Ctx {
@@ -17,9 +22,21 @@ export interface Ctx {
   now: Date;
   seeValue: boolean;
   seePhone: boolean;
+  /** Clients, tickets, payments and onboarding, for the client-care reports. */
+  care?: CareData;
 }
 
-export type Group = 'Pipeline' | 'Demos' | 'Team & sources' | 'Revenue' | 'Lost & market' | 'Activity';
+export interface CareData {
+  firms: Firm[];
+  tickets: Ticket[];
+  ticketMeta: Map<string, TicketMeta>;
+  payments: Payment[];
+  accounts: Map<string, Account>;
+  ourGstin: string;
+}
+
+export type Group = 'Pipeline' | 'Demos' | 'Team & sources' | 'Revenue' | 'Lost & market' | 'Activity' | 'Client care';
+export type CareModule = 'clients' | 'tickets' | 'billing';
 
 export interface ReportDef {
   id: string;
@@ -32,6 +49,8 @@ export interface ReportDef {
   money?: boolean;
   /** Only Owner/Admin/Viewer: whole-business reports that compare people. */
   managers?: boolean;
+  /** Client-care reports: shown only when the person's role reaches View on this module. */
+  needs?: CareModule;
   build: (c: Ctx) => ReportResult;
 }
 
@@ -400,12 +419,13 @@ const ROLE_LABEL: Record<Role, string> = {
 /** Reports a role may open. */
 const SUPPORT_REPORTS = ['won', 'amc', 'monthly', 'activity'];
 
-export const reportsFor = (role: Role, seeValue: boolean): ReportDef[] => {
+export const reportsFor = (role: Role, seeValue: boolean, care: ReportDef[] = [], canSee: (m: CareModule) => boolean = () => false): ReportDef[] => {
   if (role === 'partner') return [];
-  // Support only ever sees won clients, so only the client-side reports are useful to them.
-  if (role === 'support') return REPORTS.filter((r) => SUPPORT_REPORTS.includes(r.id));
   const mgr = role === 'owner' || role === 'admin' || role === 'viewer';
-  return REPORTS.filter((r) => (!r.money || seeValue) && (!r.managers || mgr));
+  const careOk = care.filter((r) => !!r.needs && canSee(r.needs) && (!r.managers || mgr) && (!r.money || seeValue));
+  // Support only ever sees won clients, so only the client-side lead reports are useful to them.
+  if (role === 'support') return [...REPORTS.filter((r) => SUPPORT_REPORTS.includes(r.id)), ...careOk];
+  return [...REPORTS.filter((r) => (!r.money || seeValue) && (!r.managers || mgr)), ...careOk];
 };
 
 /** Totals row for columns marked total; percentages are not summed. */

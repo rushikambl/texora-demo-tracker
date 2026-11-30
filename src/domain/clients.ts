@@ -18,6 +18,14 @@ export interface Firm extends FirmState {
   ref_name?: string;
 }
 
+/** Onboarding steps the team ticks off for each client. Going live is read from the Texora server. */
+export const ONBOARDING: { key: string; label: string; short: string }[] = [
+  { key: 'training', label: 'Training given', short: 'Training' },
+  { key: 'masters', label: 'Masters set up (parties, designs, yarn)', short: 'Masters' },
+  { key: 'import', label: 'Old data and opening stock entered', short: 'Opening data' },
+  { key: 'daily', label: 'Using Texora every day', short: 'Daily use' },
+];
+
 export type FirmFilter = 'all' | 'demo' | 'ending' | 'live' | 'renewal' | 'locked';
 
 export const FIRM_FILTERS: { key: FirmFilter; label: string }[] = [
