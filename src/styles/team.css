@@ -65,3 +65,20 @@ body.booting>:not(.auth):not(.toast):not(script),body.signed-out>:not(.auth):not
   .team-head{padding:24px 0 8px}
   .team-note{margin-left:0}
 }
+
+/* ---------- Roles ---------- */
+.owner-only{display:none}
+body.is-owner .owner-only{display:flex}
+.team-views{margin:16px 16px 0;max-width:320px}
+.mod-grid{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.mod-row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px;background:var(--card)}
+.mod-row+.mod-row{border-top:1px solid var(--line)}
+.mod-row b{font-size:14px;font-weight:500}
+.mod-row small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:2px}
+.mod-row .seg{flex-wrap:nowrap;gap:4px}
+.mod-row .seg button{flex:0 0 auto;min-height:36px;padding:0 10px;font-size:12px}
+.mod-row .seg button:disabled{opacity:.35;cursor:not-allowed}
+.mod-row.locked b{color:var(--muted)}
+.r-holders:empty{display:none}
+@media (max-width:560px){.mod-row{grid-template-columns:1fr}.mod-row .seg button{flex:1}}
+@media (min-width:1024px){.team-views{margin-left:0}}
