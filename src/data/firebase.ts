@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseConfig } from '../config';
 import { loginEmail, writableFields } from '../domain/roles';
+import { normalizeSettings, type Settings } from '../domain/settings';
 import { session } from '../session';
 import type { Activity, AppUser, Lead, LeadData, Master, Role } from '../types';
 
@@ -22,6 +23,7 @@ const LEADS = 'leads';
 const MASTERS = 'masters';
 const USERS = 'users';
 const OWNER_DOC = doc(db, 'meta', 'owner');
+const SETTINGS_DOC = doc(db, 'meta', 'settings');
 
 type ErrorFn = (e: FirestoreError) => void;
 
@@ -114,6 +116,15 @@ export const watchUsers = (u: AppUser, onData: (users: AppUser[]) => void, onErr
   onSnapshot(collection(db, USERS), (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as Omit<AppUser, 'uid'>), uid: d.id }))), onError);
 };
 
+/** Company details for the letterhead. Missing document means defaults. */
+export const watchSettings = (onData: (s: Settings) => void, onError: ErrorFn): void => {
+  onSnapshot(SETTINGS_DOC, (snap) => onData(normalizeSettings(snap.exists() ? snap.data() : null)), onError);
+};
+
+export const saveSettings = async (s: Settings): Promise<void> => {
+  await setDoc(SETTINGS_DOC, { ...s, updatedAt: Date.now(), updatedBy: session.user?.uid || null });
+};
+
 /* ---------- Writes ---------- */
 
 const stamp = (entry: Activity): Activity => ({ ...entry, by: session.user?.name || '' });
@@ -136,6 +147,16 @@ export const patchLeads = async (patches: { id: string; data: Partial<LeadData> 
     const batch = writeBatch(db);
     patches.slice(i, i + 400).forEach((p) => batch.update(doc(db, LEADS, p.id), p.data));
     await batch.commit();
+  }
+};
+
+/** Add many leads at once, in batches the database accepts. Reports progress after each batch. */
+export const importLeads = async (leads: LeadData[], onProgress?: (done: number) => void): Promise<void> => {
+  for (let i = 0; i < leads.length; i += 400) {
+    const batch = writeBatch(db);
+    leads.slice(i, i + 400).forEach((l) => batch.set(doc(collection(db, LEADS)), { ...l, act: (l.act || []).map(stamp) }));
+    await batch.commit();
+    onProgress?.(Math.min(leads.length, i + 400));
   }
 };
 
