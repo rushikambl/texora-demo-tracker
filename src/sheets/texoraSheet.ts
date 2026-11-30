@@ -1,5 +1,6 @@
 import { createTexoraAccount, firmStates, forgetFirm } from '../data/texora';
 import { updateLead } from '../data/firebase';
+import { level } from '../domain/access';
 import { activity } from '../domain/leads';
 import { canCreateTexora, canLinkTexora, cleanFirmCode, DEMO_DAYS, firmLine, firmUrgent, loginMessage } from '../domain/texora';
 import { canEditLead } from '../domain/roles';
@@ -19,6 +20,7 @@ export const texoraSection = (l: Lead, u: AppUser): string => {
     return `<div class="tx-card">
       <div class="tx-top"><span class="tx-label">Texora account</span><span class="tx-code">Firm ${esc(l.texoraFirm)}</span></div>
       <div class="tx-line" id="tx-line" data-code="${esc(l.texoraFirm)}">Checking the Texora server…</div>
+      ${level(u, 'clients') >= 1 ? `<button type="button" class="btn-link-plain" data-action="openFirm" data-arg="${esc(cleanFirmCode(l.texoraFirm))}">Open client</button>` : ''}
     </div>`;
   }
   if (u.role === 'partner' || u.role === 'support' || u.role === 'viewer' || u.role === 'demo') return '';
