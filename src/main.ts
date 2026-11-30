@@ -13,6 +13,7 @@ import { loadUser, movePrivateFields, ownerExists, signOutNow, watchAuth, watchL
 import { inlinePrivate, mergeLead } from './domain/privacy';
 import { seedMasters } from './data/masterSync';
 import { syncAssignments } from './data/teamSync';
+import { level } from './domain/access';
 import { can } from './domain/roles';
 import { session } from './session';
 import { state } from './state';
@@ -25,7 +26,10 @@ import { toast } from './ui/toast';
 import { el } from './utils/dom';
 import { renderAgenda } from './views/agenda';
 import { showAuth, showAuthWait } from './views/auth';
-import { renderClients } from './views/clients';
+import { renderClients, startClients } from './views/clients';
+import { startTickets } from './views/tickets';
+import { startBilling } from './views/billing';
+import './views/accounts';
 import { renderLeads } from './views/leads';
 import { renderMasters } from './views/masters';
 import { applyNav, go, onTabChange } from './views/nav';
@@ -100,6 +104,9 @@ onTabChange((tab) => {
   if (tab === 'team') renderTeam();
   if (tab === 'pipeline') renderPipeline();
   if (tab === 'settings') renderSettings();
+  if (tab === 'clients') startClients();
+  if (tab === 'tickets') startTickets();
+  if (tab === 'billing') startBilling();
 });
 
 el('greeting').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -117,6 +124,9 @@ const start = (u: AppUser): void => {
   body.classList.toggle('can-import', can(u.role, 'import'));
   fillAccount();
   applyNav();
+  if (level(u, 'tickets') > 0) startTickets(); // open count on the sidebar
+  if (level(u, 'billing') > 0) startBilling(); // renewals due on the sidebar
+  if (level(u, 'clients') > 0) startClients(); // demos ending, on Today
   go('today');
 
   let launched = false;
