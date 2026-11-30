@@ -13,12 +13,48 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 4173), functools.partial(Qui
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 errors, checks = [], []
+
+# The Texora server, stood in for: a few firms in every state.
+FIRMS = [
+    {'firm_code': '1322', 'firm_name': 'Khushboo Tex Fab', 'contact_person': 'Vickybhai', 'phone': '9998405340', 'city': 'Surat', 'status': 'Active', 'plan': 'demo', 'days_left': 2, 'demo_start': '2026-11-12', 'source': 'admin'},
+    {'firm_code': '2700', 'firm_name': 'Baba Gangaram Fab', 'contact_person': 'Adityabhai', 'phone': '9825000001', 'city': 'Surat', 'status': 'Active', 'plan': 'live', 'days_left': 20, 'licence_start': '2025-12-20', 'source': 'admin'},
+    {'firm_code': '5360', 'firm_name': 'Bella Fashion', 'phone': '', 'city': 'Ahmedabad', 'status': 'Locked', 'plan': 'demo', 'days_left': -4, 'source': 'signup'},
+    {'firm_code': '0709', 'firm_name': 'Perfect Accounting', 'city': 'Surat', 'status': 'Active', 'plan': 'live', 'days_left': 300, 'source': 'admin'},
+]
+TICKETS = [
+    {'id': 41, 'firm_code': '1322', 'firm_name': 'Khushboo Tex Fab', 'username': 'admin', 'mobile': '9998405340', 'subject': 'Challan print is blank', 'message': 'Printing a challan shows an empty page.', 'status': 'Open', 'created_at': '2026-11-28 10:00:00', 'resolved_at': None},
+    {'id': 42, 'firm_code': '2700', 'firm_name': 'Baba Gangaram Fab', 'username': 'aditya', 'mobile': '', 'subject': 'Add a new unit', 'message': 'Please add Unit 2.', 'status': 'Open', 'created_at': '2026-11-30 09:00:00', 'resolved_at': None},
+    {'id': 40, 'firm_code': '1322', 'firm_name': 'Khushboo Tex Fab', 'username': 'admin', 'mobile': '9998405340', 'subject': 'Login help', 'message': '', 'status': 'Resolved', 'created_at': '2026-11-20 10:00:00', 'resolved_at': '2026-11-20 12:00:00'},
+]
+def fake_texora(route, _req=None, calls=None):
+    body = json.loads(route.request.post_data or '{}')
+    if calls is not None: calls.append(body)
+    a = body.get('action')
+    if a == 'firms':
+        out = {'success': True, 'firms': FIRMS}
+    elif a == 'firm':
+        f = dict(next(x for x in FIRMS if x['firm_code'] == body['code']))
+        if body['op'] == 'extend': f['days_left'] += body['days']
+        if body['op'] == 'lock': f['status'] = 'Locked'
+        if body['op'] == 'unlock': f['status'] = 'Active'
+        if body['op'] == 'live': f.update(plan='live', days_left=365, status='Active')
+        out = {'success': True, 'firm': f}
+    elif a == 'tickets':
+        out = {'success': True, 'tickets': TICKETS}
+    elif a == 'ticket':
+        t = next(x for x in TICKETS if x['id'] == body['id'])
+        t['status'] = body['status']; t['resolved_at'] = '2026-11-30 12:00:00' if body['status'] == 'Resolved' else None
+        out = {'success': True}
+    else:
+        out = {'success': False, 'error': 'unexpected ' + str(a)}
+    route.fulfill(status=200, content_type='application/json', body=json.dumps(out))
 def check(name, cond):
     checks.append((name, bool(cond)))
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
     m = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+    m.route('**/apis/admin/tracker_bridge.php', fake_texora)
     m.on('pageerror', lambda e: errors.append(str(e)))
     m.on('console', lambda c: c.type == 'error' and errors.append(c.text))
     m.goto('http://127.0.0.1:4173/'); m.wait_for_timeout(600)
@@ -276,6 +312,7 @@ with sync_playwright() as p:
         ctx.add_init_script(f"localStorage.setItem('e2e-uid', '{uid}')")
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errors.append(f'{uid}: {e}'))
+        pg.route('**/apis/admin/tracker_bridge.php', fake_texora)
         pg.goto('http://127.0.0.1:4173/'); pg.wait_for_timeout(700)
         return pg
     vis = lambda pg, sel: pg.evaluate(f"(() => {{ const e = document.querySelector('{sel}'); return !!e && e.offsetParent !== null; }})()")
@@ -318,8 +355,76 @@ with sync_playwright() as p:
     check('owner: sees who it is assigned to', 'Assigned to' in o.inner_text('#d-body'))
     check('owner: Company details and Import', vis(o, '.sb-item[data-arg=settings]') and vis(o, '[data-action=openImport]'))
     o.keyboard.press('Escape'); o.wait_for_timeout(300)
-    o.keyboard.press('c'); o.wait_for_timeout(300)
+    firm_calls = []
+    o.route('**/apis/admin/tracker_bridge.php', lambda r: fake_texora(r, calls=firm_calls))
+    o.keyboard.press('c'); o.wait_for_timeout(600)
     check('owner: amount from the private deals copy', '₹25,000' in o.inner_text('#l-won'))
+    check('clients: Texora firms listed, most urgent first', o.locator('#l-firms .firm-row').count() == 4 and 'Bella Fashion' in o.locator('#l-firms .firm-row').first.inner_text())
+    check('clients: totals', '4' in o.inner_text('#cl-kpis') and 'Renewals due' in o.inner_text('#cl-kpis'))
+    o.click('#cl-chips [data-arg=ending]'); o.wait_for_timeout(200)
+    check('clients: demo-ending filter', o.locator('#l-firms .firm-row').count() == 2)
+    o.click('#cl-chips [data-arg=all]'); o.fill('#cl-q', 'gangaram'); o.wait_for_timeout(200)
+    check('clients: search', o.locator('#l-firms .firm-row').count() == 1)
+    o.fill('#cl-q', ''); o.wait_for_timeout(100)
+    o.screenshot(path=f'{OUT}/e2e-clients.png')
+    o.click('#l-firms .firm-row:has-text("Khushboo")'); o.wait_for_timeout(400)
+    check('clients: firm sheet', 'Vickybhai' in o.inner_text('#fm-body') and 'Demo, 2d left' in o.inner_text('#fm-body'))
+    o.click('[data-action=firmExtend][data-days="7"]'); o.wait_for_timeout(500)
+    check('clients: demo extended', any(c.get('op') == 'extend' and c.get('days') == 7 for c in firm_calls) and 'Demo, 9d left' in o.inner_text('#fm-body'))
+    o.click('[data-action=firmAsk][data-arg=live]'); o.wait_for_timeout(200)
+    check('clients: asks before going live', 'Make this firm a live client' in o.inner_text('#fm-body'))
+    o.screenshot(path=f'{OUT}/e2e-firm.png')
+    o.click('#fm-go'); o.wait_for_timeout(500)
+    check('clients: made live', any(c.get('op') == 'live' for c in firm_calls) and 'Live, 365d left' in o.inner_text('#fm-body'))
+    check('clients: firm sheet lists its tickets', '1 open of 2' in o.inner_text('#fm-body'))
+    o.click('[data-change=acStep][data-step=training]'); o.wait_for_timeout(400)
+    check('clients: onboarding step ticked', '2 of 5' in o.inner_text('#fm-body'))
+    o.select_option('#ac-mgr', 'u-support'); o.wait_for_timeout(300)
+    o.fill('#ac-note', 'Wants training on Saturday'); o.press('#ac-note', 'Enter'); o.wait_for_timeout(400)
+    check('clients: manager and note saved', 'Wants training on Saturday' in o.inner_text('#fm-body') and o.input_value('#ac-mgr') == 'u-support')
+    o.screenshot(path=f'{OUT}/e2e-firm-onboarding.png', full_page=True)
+    o.keyboard.press('Escape'); o.wait_for_timeout(300)
+
+    # support tickets
+    o.keyboard.press('u'); o.wait_for_timeout(600)
+    check('tickets: open ones listed, oldest first', o.locator('#l-tickets .tk-row').count() == 2 and 'Challan print' in o.locator('#l-tickets .tk-row').first.inner_text())
+    check('tickets: open count on the sidebar', o.inner_text('#sb-b-tickets') == '2')
+    o.click('#l-tickets .tk-row:has-text("Challan")'); o.wait_for_timeout(400)
+    check('tickets: message shown', 'empty page' in o.inner_text('#tk-body'))
+    o.click('#tk-body [data-action=openFirm]'); o.wait_for_timeout(500)
+    check('tickets: firm opens on top of the ticket', o.evaluate("+getComputedStyle(firmOv).zIndex > +getComputedStyle(tkOv).zIndex"))
+    o.keyboard.press('Escape'); o.wait_for_timeout(400)
+    o.select_option('#tk-assign', 'u-support'); o.wait_for_timeout(300)
+    o.fill('#tk-note', 'Printer driver issue'); o.press('#tk-note', 'Enter'); o.wait_for_timeout(300)
+    o.click('#tk-pr [data-v=high]'); o.wait_for_timeout(300)
+    check('tickets: note, owner and priority saved', 'Printer driver issue' in o.inner_text('#tk-body') and o.input_value('#tk-assign') == 'u-support')
+    o.screenshot(path=f'{OUT}/e2e-ticket.png')
+    o.click('[data-action=tkStatus]'); o.wait_for_timeout(500)
+    check('tickets: resolved on the server', any(c.get('action') == 'ticket' and c.get('status') == 'Resolved' for c in firm_calls) and 'Reopen ticket' in o.inner_text('#tk-body'))
+    o.keyboard.press('Escape'); o.wait_for_timeout(300)
+    check('tickets: resolved leaves the open list', o.locator('#l-tickets .tk-row').count() == 1)
+    o.screenshot(path=f'{OUT}/e2e-tickets.png')
+
+    # billing: renewals due and a payment with GST
+    o.keyboard.press('y'); o.wait_for_timeout(600)
+    check('billing: renewals due listed', 'Baba Gangaram' in o.inner_text('#l-renew'))
+    o.click('#l-renew [data-action=payForFirm]'); o.wait_for_timeout(400)
+    check('billing: firm and kind prefilled', o.input_value('#py-firm') == '2700' and o.input_value('#py-kind') == 'renewal')
+    o.fill('#py-amt', '10000'); o.wait_for_timeout(100)
+    o.click('#py-gst [data-v=yes]'); o.wait_for_timeout(100)
+    check('billing: total with GST', '11,800' in o.inner_text('#py-total'))
+    check('billing: offers to start the licence', o.is_checked('#py-renew'))
+    o.screenshot(path=f'{OUT}/e2e-payment.png')
+    o.click('#py-save'); o.wait_for_timeout(700)
+    check('billing: saved with an invoice number', '/0001' in o.inner_text('#py-done-t') and 'Invoice TX/' in o.inner_text('#py-done-t'))
+    check('billing: licence renewed on the server', any(c.get('op') == 'live' and c.get('code') == '2700' for c in firm_calls))
+    check('billing: receipt on WhatsApp', o.get_attribute('#py-wa', 'href').startswith('https://wa.me/919825000001?text='))
+    o.click('#py-done [data-action=close]'); o.wait_for_timeout(300)
+    check('billing: payment listed with its total', '₹11,800' in o.inner_text('#l-pays') and '₹11,800' in o.inner_text('#bl-kpis'))
+    o.screenshot(path=f'{OUT}/e2e-billing.png')
+    o.keyboard.press('d'); o.wait_for_timeout(400)
+    check('today: client care reminders', 'Support tickets: 1 not assigned to anyone' in o.inner_text('#care-alerts'))
+    o.keyboard.press('c'); o.wait_for_timeout(400)
     o.click('#l-won .lead-row:has-text("Vipul")'); o.wait_for_timeout(400)
     check('owner: phone from the private contacts copy', '9427788990' in o.inner_text('#d-body'))
     o.context.close()
@@ -327,6 +432,7 @@ with sync_playwright() as p:
     sp = as_role('u-sales')
     check('sales: sees only own 2 leads', '2 leads' in (sp.get_attribute('.fb-status', 'title') or ''))
     check('sales: no Team or Masters', not vis(sp, '.sb-item[data-arg=team]') and not vis(sp, '.sb-item[data-arg=masters]'))
+    check('sales: no client care pages by default', not vis(sp, '.sb-item[data-arg=tickets]') and not vis(sp, '.sb-item[data-arg=billing]') and not vis(sp, '.sb-item[data-arg=clients]'))
     sp.keyboard.press('l'); sp.wait_for_timeout(300)
     sp.locator('#l-leads .lead-row').first.click(); sp.wait_for_timeout(400)
     body = sp.inner_text('#d-body')
@@ -372,12 +478,27 @@ with sync_playwright() as p:
     vp.locator('#l-won .lead-row').first.click(); vp.wait_for_timeout(400)
     vb = vp.inner_text('#d-body')
     check('viewer: no phone and no actions', '9427788990' not in vb and 'Edit lead' not in vb)
+    vp.keyboard.press('Escape'); vp.wait_for_timeout(300)
+    vp.keyboard.press('y'); vp.wait_for_timeout(500)
+    check('viewer: sees billing but cannot record payments', vis(vp, '#bl-kpis') and not vis(vp, '.bill-add'))
     vp.context.close()
 
     su = as_role('u-support')
     su.keyboard.press('r'); su.wait_for_timeout(300)
     check('support: only the 4 client reports', su.locator('.rp-card').count() == 4)
     check('support: no pipeline', not vis(su, '.sb-item[data-arg=pipeline]'))
+    su.keyboard.press('u'); su.wait_for_timeout(600)
+    check('support: works tickets but cannot assign others', su.locator('#l-tickets .tk-row').count() >= 1 and su.locator('#tk-assign').count() == 0)
+    su.locator('#l-tickets .tk-row').first.click(); su.wait_for_timeout(400)
+    check('support: can take a ticket', vis(su, '[data-action=tkTake]'))
+    su.keyboard.press('Escape'); su.wait_for_timeout(300)
+    su.keyboard.press('c'); su.wait_for_timeout(600)
+    su.locator('#l-firms .firm-row').first.click(); su.wait_for_timeout(400)
+    sb = su.inner_text('#fm-body')
+    check('support: extends demos but cannot lock or make live', 'Lock firm' not in sb and 'Make live' not in sb)
+    su.keyboard.press('Escape'); su.wait_for_timeout(300)
+    su.keyboard.press('y'); su.wait_for_timeout(500)
+    check('support: records payments', vis(su, '.bill-add'))
     su.context.close()
 
     ad = as_role('u-admin', 390, 844)
