@@ -6,6 +6,22 @@ export interface Activity {
   k: ActivityKind;
   x: string;
   t: number;
+  /** Name of the teammate who did it. */
+  by?: string;
+}
+
+export type Role = 'owner' | 'admin' | 'sales' | 'demo' | 'support' | 'partner' | 'viewer';
+
+export interface AppUser {
+  uid: string;
+  name: string;
+  loginId: string;
+  role: Role;
+  active: boolean;
+  /** For referral partners: the reference-giver name their leads carry. */
+  refName?: string | null;
+  createdAt?: number;
+  createdBy?: string;
 }
 
 export interface Lead {
@@ -45,6 +61,13 @@ export interface Lead {
   curSw?: string;
   biz?: string;
   act?: Activity[];
+  /** User who owns the lead (sales executive, or owner/admin). */
+  assignedTo?: string | null;
+  /** User who gives the demo. */
+  demoBy?: string | null;
+  createdBy?: string | null;
+  /** Referral partner's user id, when the lead came through one. */
+  refUid?: string | null;
 }
 
 export type LeadData = Omit<Lead, 'id'>;

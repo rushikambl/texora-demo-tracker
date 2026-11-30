@@ -1,7 +1,7 @@
+import { can } from './domain/roles';
+import { session } from './session';
 import { openLeadForm } from './sheets/leadForm';
-import { go, type Tab } from './views/nav';
-
-const TABS: Tab[] = ['today', 'leads', 'agenda', 'reports', 'clients', 'masters'];
+import { canOpen, go, type Tab } from './views/nav';
 
 /** Register the service worker (production only) so the site can be installed as an app. */
 export const startPwa = (): void => {
@@ -16,7 +16,7 @@ export const startPwa = (): void => {
 export const handleLaunchParams = (): void => {
   const p = new URLSearchParams(location.search);
   const tab = p.get('tab') as Tab | null;
-  if (tab && TABS.includes(tab)) go(tab);
-  if (p.get('action') === 'new') openLeadForm();
+  if (tab && canOpen(tab)) go(tab);
+  if (p.get('action') === 'new' && session.user && can(session.user.role, 'addLead')) openLeadForm();
   if (tab || p.get('action')) history.replaceState(null, '', location.pathname);
 };

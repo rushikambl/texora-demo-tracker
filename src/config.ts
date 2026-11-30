@@ -8,5 +8,4 @@ export const firebaseConfig = {
   appId: '1:310247094223:web:b95244e47a5169bf3784ba',
 };
 
-export const USER = 'Rushi';
 export const COMPANY = 'Texora';

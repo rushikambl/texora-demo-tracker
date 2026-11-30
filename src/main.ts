@@ -4,10 +4,15 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/views.css';
 import './styles/responsive.css';
+import './styles/team.css';
 
-import { watchLeads, watchMasters } from './data/firebase';
+import { loadUser, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchUsers } from './data/firebase';
 import { seedMasters } from './data/masterSync';
+import { syncAssignments } from './data/teamSync';
+import { can } from './domain/roles';
+import { session } from './session';
 import { state } from './state';
+import type { AppUser, Lead } from './types';
 import { on, startActions } from './ui/actions';
 import { startSheets } from './ui/sheets';
 import { startShortcuts } from './ui/shortcuts';
@@ -15,14 +20,17 @@ import { handleLaunchParams, startPwa } from './pwa';
 import { toast } from './ui/toast';
 import { el } from './utils/dom';
 import { renderAgenda } from './views/agenda';
+import { showAuth, showAuthWait } from './views/auth';
 import { renderClients } from './views/clients';
 import { renderLeads } from './views/leads';
 import { renderMasters } from './views/masters';
-import { onTabChange } from './views/nav';
+import { applyNav, go, onTabChange } from './views/nav';
 import { renderReports } from './views/reports';
+import { renderTeam } from './views/team';
 import { renderToday } from './views/today';
 import { refreshDetail } from './sheets/leadDetail';
 import { startCallSheet } from './sheets/callSheet';
+import { fillAccount } from './sheets/accountSheet';
 // Side-effect imports: these modules register their own actions.
 import './sheets/leadForm';
 import './sheets/statusSheet';
@@ -35,12 +43,22 @@ const renderAll = (): void => {
   renderReports();
   renderClients();
   renderMasters();
+  renderTeam();
   refreshDetail();
 };
 
 const setStatus = (kind: 'live' | 'error', label: string): void => {
   el('fb-dot').className = `fb-dot ${kind}`;
   el('fb-label').textContent = label;
+};
+
+/** Hide what a role may not see, even though the screen never offers it: values and phone numbers. */
+const forRole = (u: AppUser, l: Lead): Lead => {
+  if (can(u.role, 'seeValue') && can(u.role, 'seePhone')) return l;
+  const v = { ...l };
+  if (!can(u.role, 'seeValue')) { v.val = null; v.amt = null; }
+  if (!can(u.role, 'seePhone')) { v.ph = ''; v.email = ''; }
+  return v;
 };
 
 on({
@@ -57,32 +75,85 @@ startSheets();
 startCallSheet();
 startShortcuts();
 startPwa();
-onTabChange((tab) => { if (tab === 'masters') renderMasters(); });
+onTabChange((tab) => { if (tab === 'masters') renderMasters(); if (tab === 'team') renderTeam(); });
 
 el('greeting').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
-let launched = false;
-watchLeads((leads) => {
-  state.leads = leads;
-  state.leadsLoaded = true;
-  setStatus('live', `Live · ${leads.length}`);
-  renderAll();
-  void seedMasters();
-  if (!launched) { launched = true; handleLaunchParams(); }
-}, (err) => {
-  setStatus('error', 'Offline');
-  console.error(err);
-  toast(`Could not load leads: ${err.code}`);
-});
+const start = (u: AppUser): void => {
+  session.user = u;
+  const body = document.body;
+  body.classList.remove('booting', 'signed-out');
+  body.classList.add(`role-${u.role}`);
+  body.classList.toggle('is-mgr', u.role === 'owner' || u.role === 'admin');
+  body.classList.toggle('no-value', !can(u.role, 'seeValue'));
+  body.classList.toggle('no-export', !can(u.role, 'export'));
+  body.classList.toggle('no-add', !can(u.role, 'addLead'));
+  fillAccount();
+  applyNav();
+  go('today');
 
-watchMasters((masters) => {
-  state.masters = masters;
-  state.mastersLoaded = true;
-  renderMasters();
-  void seedMasters();
-}, (err) => {
-  console.error(err);
-  toast(`Could not load masters: ${err.code}`);
+  let launched = false;
+  watchLeads(u, (leads) => {
+    state.leads = leads.map((l) => forRole(u, l));
+    state.leadsLoaded = true;
+    setStatus('live', `Live · ${leads.length}`);
+    renderAll();
+    void seedMasters();
+    void syncAssignments();
+    if (!launched) { launched = true; handleLaunchParams(); }
+  }, (err) => {
+    setStatus('error', 'Offline');
+    console.error(err);
+    toast(`Could not load leads: ${err.code}`);
+  });
+
+  watchMasters((masters) => {
+    state.masters = masters;
+    state.mastersLoaded = true;
+    renderMasters();
+    void seedMasters();
+  }, (err) => {
+    console.error(err);
+    toast(`Could not load masters: ${err.code}`);
+  });
+
+  watchUsers(u, (users) => {
+    state.users = users;
+    const fresh = users.find((x) => x.uid === u.uid);
+    // A manager deactivated or changed this login while it was open: start again with the new rights.
+    if (fresh && (!fresh.active || fresh.role !== u.role)) { window.location.reload(); return; }
+    renderAll();
+    void syncAssignments();
+  }, (err) => console.error('Could not load the team', err));
+};
+
+/** Right after the owner signs up, the profile is written a moment after the login exists. */
+const loadProfile = async (uid: string): Promise<AppUser | null> => {
+  for (let i = 0; i < 6; i += 1) {
+    const p = await loadUser(uid).catch(() => null);
+    if (p) return p;
+    await new Promise((r) => window.setTimeout(r, 500));
+  }
+  return null;
+};
+
+let pendingMessage = '';
+watchAuth(async (fbUser) => {
+  if (session.user) { window.location.reload(); return; } // signed out or switched account: start clean
+  if (!fbUser) {
+    const hasOwner = await ownerExists().catch(() => true);
+    showAuth(hasOwner ? 'signin' : 'setup', pendingMessage);
+    pendingMessage = '';
+    return;
+  }
+  showAuthWait('Opening your workspace…');
+  const profile = await loadProfile(fbUser.uid);
+  if (!profile || !profile.active) {
+    pendingMessage = profile ? 'This login has been deactivated. Ask your manager.' : 'This login is not set up for the tracker. Ask your manager.';
+    await signOutNow();
+    return;
+  }
+  start(profile);
 });
 
 // Dates like "Today" and "Overdue" change at midnight; refresh when the app comes back to the foreground.
