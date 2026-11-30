@@ -18,12 +18,19 @@ export const onTabChange = (fn: (tab: Tab) => void): void => { listeners.push(fn
 const allowed = (): Tab[] => (session.user ? tabsFor(session.user.role) : ['today']);
 export const canOpen = (tab: Tab): boolean => allowed().includes(tab);
 
+const MOBILE_ORDER: Tab[] = ['today', 'leads', 'agenda', 'dashboard', 'reports', 'clients'];
+export const mobileTabs = (tabs: Tab[]): Tab[] => MOBILE_ORDER.filter((t) => tabs.includes(t)).slice(0, 5);
+
 /** Hide every navigation button the signed-in role can't use. */
 export const applyNav = (): void => {
   const tabs = allowed();
-  document.querySelectorAll<HTMLElement>('.tab, .sb-item').forEach((b) => {
+  document.querySelectorAll<HTMLElement>('.sb-item').forEach((b) => {
     b.hidden = !tabs.includes(b.dataset.arg as Tab);
   });
+  // Phones get at most five bottom tabs, in this order; the rest live in the account menu and search.
+  const bottom = mobileTabs(tabs);
+  document.querySelectorAll<HTMLElement>('.tab').forEach((b) => { b.hidden = !bottom.includes(b.dataset.arg as Tab); });
+  document.documentElement.style.setProperty('--tab-count', String(Math.max(1, bottom.length)));
   // Drop group headings whose items are all hidden.
   document.querySelectorAll<HTMLElement>('.sb-grp').forEach((g) => {
     let n = g.nextElementSibling as HTMLElement | null;
@@ -49,7 +56,6 @@ export const go = (want: Tab): void => {
   });
   const mayAdd = !!session.user && can(session.user.role, 'addLead');
   el('fab').classList.toggle('hide', !mayAdd || !['today', 'leads', 'agenda'].includes(tab));
-  el('mastersBtn').classList.toggle('on', tab === 'masters');
   window.scrollTo({ top: 0 });
   listeners.forEach((fn) => fn(tab));
 };

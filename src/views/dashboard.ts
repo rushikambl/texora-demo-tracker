@@ -46,7 +46,8 @@ const trendChart = (leads: Lead[]): string => {
   const max = Math.max(4, ...data.map((d) => Math.max(d.added, d.won)));
   const step = Math.ceil(max / 4);
   const top = step * 4;
-  const W = 640; const H = 220; const L = 32; const B = 28; const T = 8;
+  // Draw at the real width on phones so axis labels stay readable instead of being scaled down.
+  const W = window.innerWidth < 640 ? 360 : 640; const H = window.innerWidth < 640 ? 200 : 220; const L = 32; const B = 28; const T = 8;
   const plotW = W - L - 8; const plotH = H - B - T;
   const slot = plotW / data.length; const bw = Math.min(22, slot / 3.2);
   const y = (v: number) => T + plotH - (v / top) * plotH;
@@ -139,5 +140,11 @@ const el_show = (id: string, on_: boolean): void => {
 };
 
 export const setDashPeriod = (p: PeriodKey): void => { period = p; renderDashboard(); };
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(renderDashboard, 200);
+});
 
 on({ dashPeriod: (b) => setDashPeriod((b.dataset.arg || 'month') as PeriodKey) });

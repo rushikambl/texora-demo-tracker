@@ -133,6 +133,13 @@ on({
   filter: (b) => { state.statusFilter = b.dataset.arg || 'active'; go('leads'); renderLeads(); },
   filterStay: (b) => { state.statusFilter = b.dataset.arg || 'active'; renderLeads(); },
   renderLeads: () => { pageSize = 50; renderLeads(); },
+  toggleSelect: (b) => {
+    const on_ = document.body.classList.toggle('selecting');
+    b.setAttribute('aria-pressed', String(on_));
+    b.textContent = on_ ? 'Done' : 'Select';
+    if (!on_) selected.clear();
+    renderLeads();
+  },
   moreLeads: () => { pageSize += 50; renderLeads(); },
   sortLeads: (b) => {
     const k = b.dataset.arg || 'next';
