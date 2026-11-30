@@ -131,3 +131,56 @@ describe('company details', () => {
     await assertSucceeds(setDoc(doc(as('admin'), 'meta', 'settings'), { company: 'Texora' }));
   });
 });
+
+describe('custom roles', () => {
+  const mods = { today: 0, leads: 0, pipeline: 0, agenda: 0, dashboard: 0, reports: 3, clients: 3, tickets: 3, billing: 1, masters: 0, team: 0, settings: 0 };
+  const role = { name: 'Support lead', base: 'support', mods, createdAt: 1 };
+
+  it('only the Owner can create or change a role', async () => {
+    await assertSucceeds(setDoc(doc(as('owner'), 'roles', 'R1'), role));
+    await assertFails(setDoc(doc(as('admin'), 'roles', 'R2'), role));
+    await assertFails(setDoc(doc(as('sales'), 'roles', 'R3'), role));
+  });
+  it('a role can never be an Owner role', async () => {
+    await assertFails(setDoc(doc(as('owner'), 'roles', 'R1'), { ...role, base: 'owner' }));
+  });
+  it('staff can read roles; partners cannot', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'roles', 'R1'), role); });
+    await assertSucceeds(getDoc(doc(as('sales'), 'roles', 'R1')));
+    await assertFails(getDoc(doc(as('partner'), 'roles', 'R1')));
+  });
+  it('a person gets a custom role only with its exact base and levels', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'roles', 'R1'), role); });
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'users', 'sales'), { role: 'support', roleId: 'R1', mods }));
+    await assertFails(updateDoc(doc(db, 'users', 'demo'), { role: 'admin', roleId: 'R1', mods }));
+    await assertFails(updateDoc(doc(db, 'users', 'demo'), { role: 'support', roleId: 'R1', mods: { ...mods, billing: 3 } }));
+    await assertFails(updateDoc(doc(db, 'users', 'demo'), { role: 'support', roleId: null, mods }));
+    await assertFails(updateDoc(doc(db, 'users', 'demo'), { role: 'support', roleId: 'NOPE', mods }));
+  });
+  it('an Admin can hand out a custom role whose base they manage', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'roles', 'R1'), role); });
+    await assertSucceeds(updateDoc(doc(as('admin'), 'users', 'demo'), { role: 'support', roleId: 'R1', mods }));
+  });
+  it('nobody can raise their own levels', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'roles', 'R1'), role); });
+    await assertFails(updateDoc(doc(as('support'), 'users', 'support'), { roleId: 'R1', mods }));
+    await assertFails(updateDoc(doc(as('admin'), 'users', 'admin'), { mods: { ...mods, team: 3 } }));
+  });
+  it('changing a role and everyone who has it in one write works', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'roles', 'R1'), role);
+      await updateDoc(doc(ctx.firestore(), 'users', 'sales'), { role: 'support', roleId: 'R1', mods });
+    });
+    const db = as('owner');
+    const next = { ...mods, billing: 3 };
+    const b = writeBatch(db);
+    b.set(doc(db, 'roles', 'R1'), { name: 'Support lead', base: 'viewer', mods: next, updatedAt: 2 }, { merge: true });
+    b.update(doc(db, 'users', 'sales'), { role: 'viewer', roleId: 'R1', mods: next });
+    await assertSucceeds(b.commit());
+  });
+  it('the Owner keeps editing their own name without a custom role', async () => {
+    await assertSucceeds(updateDoc(doc(as('owner'), 'users', 'owner'), { name: 'Rushi' }));
+    await assertFails(updateDoc(doc(as('owner'), 'users', 'owner'), { roleId: 'R1', mods }));
+  });
+});
