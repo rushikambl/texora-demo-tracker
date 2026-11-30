@@ -1,0 +1,60 @@
+/* Sign-in, accounts, team and role-based visibility */
+
+/* ---------- Role visibility ---------- */
+.mgr-only{display:none}
+body.is-mgr .mgr-only{display:revert}
+body.is-mgr select.mgr-only,body.is-mgr .field.mgr-only{display:block}
+body.no-value .value-only{display:none!important}
+body.no-export .export-only{display:none}
+body.no-add .sb-add,body.no-add .fab{display:none!important}
+body.role-partner .staff-only{display:none!important}
+body.role-support .not-support{display:none}
+body.one-tab .tabs{display:none}
+body.one-tab .body{padding-bottom:96px}
+[hidden]{display:none!important}
+
+/* ---------- Sign-in ---------- */
+.auth{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);overflow-y:auto}
+body.booting .auth,body.signed-out .auth{display:flex}
+body.booting>:not(.auth):not(.toast):not(script),body.signed-out>:not(.auth):not(.toast):not(script){visibility:hidden}
+.auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:32px 24px 24px}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.auth-title{font-size:20px;font-weight:500;margin:0 0 8px}
+.auth-sub{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 24px}
+.auth-wait{font-size:14px;color:var(--muted);padding:12px 0}
+.auth-err{min-height:20px;font-size:13px;color:var(--red);margin:-4px 0 12px}
+.auth-err:empty{min-height:0;margin:0}
+.auth .btn-primary{width:100%;margin-top:4px}
+.auth .btn-primary:disabled{opacity:.7;cursor:progress}
+.field .help{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+
+/* ---------- Account ---------- */
+.av-sm{width:28px;height:28px;font-size:11px}
+.av-lg{width:48px;height:48px;font-size:16px}
+.acct-btn{padding:0}
+.acct-head{display:flex;align-items:center;gap:16px;padding:8px 0 16px}
+.mob-team{display:none}
+@media (max-width:1023px){.mob-team{display:block}}
+.sb-me{display:none}
+
+/* ---------- Team ---------- */
+.team-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:16px}
+.team-head .sec-label{padding-right:0}
+.team-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 16px 12px;max-width:64ch}
+.team-row.static{cursor:default}
+.team-row.off .lead-name{color:var(--muted)}
+.team-row .lead-right{gap:4px}
+.role-tag{font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.r-owner,.r-admin{color:var(--ink)}
+#t-id[readonly]{color:var(--muted)}
+
+@media (min-width:1024px){
+  .sb-me{display:flex;align-items:center;gap:12px;width:100%;padding:8px;margin-bottom:8px;border-radius:var(--r-card);background:none;border:1px solid transparent;color:var(--ink);text-align:left;cursor:pointer}
+  .sb-me:hover{background:var(--card2);border-color:var(--line)}
+  .sb-me .av{width:32px;height:32px}
+  .sb-me-t{display:flex;flex-direction:column;min-width:0}
+  .sb-me-t b{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sb-me-t small{font-size:12px;color:var(--muted)}
+  .team-head{padding-right:0}
+  .team-note{margin-left:0}
+}
