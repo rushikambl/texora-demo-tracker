@@ -13,5 +13,5 @@ export default defineConfig(({ mode }) => ({
   resolve: mode === 'e2e'
     ? { alias: { 'firebase/app': mock('./tests/e2e/firebase-app.ts'), 'firebase/firestore': mock('./tests/e2e/firebase-firestore.ts'), 'firebase/auth': mock('./tests/e2e/firebase-auth.ts') } }
     : {},
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
+  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'], exclude: ['tests/rules/**', 'node_modules/**'] },
 }));

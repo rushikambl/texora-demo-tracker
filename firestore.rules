@@ -17,6 +17,15 @@ service cloud.firestore {
     function keeps(keys) { return !changed().hasAny(keys); }
     function statusIn(allowed) { return !changed().hasAny(['st']) || request.resource.data.st in allowed; }
 
+    // Phone, email and money never sit on the lead itself; they live in contacts/ and deals/ below.
+    function privateKeys() { return ['ph', 'email', 'val', 'amt', 'pay']; }
+    function createsNoPrivate() { return !request.resource.data.keys().hasAny(privateKeys()); }
+    // Removing them is allowed: that is how leads saved before the split get cleaned up.
+    function addsNoPrivate() {
+      return !request.resource.data.diff(resource.data).addedKeys()
+        .union(request.resource.data.diff(resource.data).changedKeys()).hasAny(privateKeys());
+    }
+
     // Who owns the app. Readable by anyone so the sign-in page knows whether first-run setup is needed.
     match /meta/owner {
       allow read: if true;
@@ -68,7 +77,7 @@ service cloud.firestore {
         || (hasRole(['support']) && resource.data.st == 'closed')
         || (hasRole(['partner']) && resource.data.refUid == uid());
 
-      allow create: if hasRole(['owner', 'admin'])
+      allow create: if createsNoPrivate() && (hasRole(['owner', 'admin'])
         || (hasRole(['sales'])
           && request.resource.data.assignedTo == uid()
           && request.resource.data.createdBy == uid()
@@ -77,9 +86,9 @@ service cloud.firestore {
           && request.resource.data.refUid == uid()
           && request.resource.data.createdBy == uid()
           && request.resource.data.st == 'call'
-          && request.resource.data.get('assignedTo', null) == null);
+          && request.resource.data.get('assignedTo', null) == null));
 
-      allow update: if hasRole(['owner', 'admin'])
+      allow update: if addsNoPrivate() && (hasRole(['owner', 'admin'])
         || (hasRole(['sales']) && resource.data.assignedTo == uid()
           && keeps(['assignedTo', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
           && statusIn(['call', 'demo', 'rejected']))
@@ -87,8 +96,61 @@ service cloud.firestore {
           && keeps(['assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'cd', 'wonAt'])
           && statusIn(['demo', 'given', 'changes', 'redemo', 'rejected']))
         || (hasRole(['support']) && resource.data.st == 'closed'
-          && keeps(['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val']));
+          && keeps(['st', 'assignedTo', 'demoBy', 'createdBy', 'refUid', 'amt', 'pay', 'val'])));
 
+      allow delete: if hasRole(['owner']);
+    }
+
+    // Private parts of a lead, one document each, under the lead's id. Each copy repeats the lead's scope
+    // (assignedTo, demoBy, st, refUid) so the same per-role reads work, and a non-manager's write must
+    // leave that scope equal to the lead's.
+    function leadPath(id) { return /databases/$(database)/documents/leads/$(id); }
+    function sameScope(id) {
+      let a = getAfter(leadPath(id)).data;
+      let d = request.resource.data;
+      return d.get('assignedTo', null) == a.get('assignedTo', null)
+        && d.get('demoBy', null) == a.get('demoBy', null)
+        && d.get('st', null) == a.get('st', null)
+        && d.get('refUid', null) == a.get('refUid', null);
+    }
+    // The same people who may change the lead itself, judged on the lead before this write
+    // (or, for a brand-new lead, on the lead being created in the same batch).
+    function mayWriteLeadParts(id) {
+      let isNew = !exists(leadPath(id));
+      let b = isNew ? {} : get(leadPath(id)).data;
+      let a = getAfter(leadPath(id)).data;
+      return (hasRole(['sales']) && (isNew
+          ? a.get('assignedTo', null) == uid() && a.get('createdBy', null) == uid()
+          : b.get('assignedTo', null) == uid()))
+        || (hasRole(['demo']) && !isNew && b.get('demoBy', null) == uid())
+        || (hasRole(['support']) && !isNew && b.get('st', null) == 'closed')
+        || (hasRole(['partner']) && isNew && a.get('refUid', null) == uid() && a.get('createdBy', null) == uid());
+    }
+    function sideKeeps(keys) { return resource == null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys); }
+    function scopeKeys() { return ['assignedTo', 'demoBy', 'st', 'refUid']; }
+
+    // Phone and email: everyone who works the lead, never the Viewer.
+    match /contacts/{leadId} {
+      allow read: if hasRole(['owner', 'admin'])
+        || (hasRole(['sales']) && resource.data.assignedTo == uid())
+        || (hasRole(['demo']) && resource.data.demoBy == uid())
+        || (hasRole(['support']) && resource.data.st == 'closed')
+        || (hasRole(['partner']) && resource.data.refUid == uid());
+      allow create, update: if request.resource.data.keys().hasOnly(['ph', 'email'].concat(scopeKeys()))
+        && (hasRole(['owner', 'admin']) || (mayWriteLeadParts(leadId) && sameScope(leadId)));
+      allow delete: if hasRole(['owner']);
+    }
+
+    // Expected value, deal amount and payment: never Demo specialists or referral partners.
+    match /deals/{leadId} {
+      allow read: if hasRole(['owner', 'admin', 'viewer'])
+        || (hasRole(['sales']) && resource.data.assignedTo == uid())
+        || (hasRole(['support']) && resource.data.st == 'closed');
+      allow create, update: if request.resource.data.keys().hasOnly(['val', 'amt', 'pay'].concat(scopeKeys()))
+        && (hasRole(['owner', 'admin'])
+          || (mayWriteLeadParts(leadId) && sameScope(leadId)
+            && (!hasRole(['sales']) || sideKeeps(['amt', 'pay']))
+            && (!hasRole(['demo', 'support', 'partner']) || sideKeeps(['val', 'amt', 'pay']))));
       allow delete: if hasRole(['owner']);
     }
 

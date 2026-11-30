@@ -9,12 +9,14 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run && npx -y aislop@latest scan src"
+    "check": "tsc --noEmit && vitest run && npx -y aislop@latest scan src",
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-texora-rules \"vitest run -c vitest.rules.config.ts\""
   },
   "dependencies": {
     "firebase": "^10.14.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "jsdom": "^25.0.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
