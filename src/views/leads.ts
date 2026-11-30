@@ -1,4 +1,5 @@
 import { isActive, nextDate, STATUS_LABEL } from '../domain/leads';
+import { session } from '../session';
 import { state, userName } from '../state';
 import type { Lead, Status } from '../types';
 import { on } from '../ui/actions';
@@ -101,7 +102,9 @@ export const renderLeads = (): void => {
   const page = list.slice(0, pageSize);
   html('l-leads', page.length ? page.map((l) => `<div class="lr${selected.has(l.id) ? ' on' : ''}"><label class="sel"><input type="checkbox" data-change="selectLead" data-arg="${esc(l.id)}" aria-label="Select ${esc(l.name)}"${selected.has(l.id) ? ' checked' : ''}></label>${leadRow(l, listRight(l))}</div>`).join('')
     : state.leads.length ? empty('No leads match', 'Try another filter or clear the search.')
-      : empty('No leads yet', 'Tap New lead to add your first one.'));
+      : session.user?.role === 'partner'
+        ? empty('No referrals yet', 'Use New lead to send one. You will see how it progresses here.')
+        : empty('No leads yet', 'Use New lead to add your first one.'));
   html('leads-foot', list.length > pageSize
     ? `<span>Showing ${pageSize} of ${list.length}</span><button type="button" class="btn-sm" data-action="moreLeads">Show ${Math.min(50, list.length - pageSize)} more</button>`
     : list.length ? `<span>${list.length} lead${list.length === 1 ? '' : 's'}</span>` : '');

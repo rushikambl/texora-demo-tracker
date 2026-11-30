@@ -38,8 +38,9 @@ export const go = (want: Tab): void => {
   const tab = canOpen(want) ? want : allowed()[0];
   document.querySelectorAll<HTMLElement>('.panel').forEach((p) => p.classList.toggle('active', p.id === `p-${tab}`));
   current = tab;
-  el('pg-title').textContent = TAB_TITLE[tab];
-  document.title = `${TAB_TITLE[tab]} · Texora Demo Tracker`;
+  const title = tab === 'leads' && session.user?.role === 'partner' ? 'My referrals' : TAB_TITLE[tab];
+  el('pg-title').textContent = title;
+  document.title = `${title} · Texora Demo Tracker`;
   document.querySelectorAll<HTMLElement>('.tab, .sb-item').forEach((b) => {
     const active = b.dataset.arg === tab;
     b.classList.toggle('active', active);
