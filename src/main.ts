@@ -5,6 +5,7 @@ import './styles/components.css';
 import './styles/views.css';
 import './styles/responsive.css';
 import './styles/team.css';
+import './styles/pro.css';
 
 import { loadUser, ownerExists, signOutNow, watchAuth, watchLeads, watchMasters, watchUsers } from './data/firebase';
 import { seedMasters } from './data/masterSync';
@@ -25,7 +26,8 @@ import { renderClients } from './views/clients';
 import { renderLeads } from './views/leads';
 import { renderMasters } from './views/masters';
 import { applyNav, go, onTabChange } from './views/nav';
-import { renderReports } from './views/reports';
+import { renderDashboard } from './views/dashboard';
+import { refreshReport, renderReportList } from './views/reportsHub';
 import { renderTeam } from './views/team';
 import { renderToday } from './views/today';
 import { refreshDetail } from './sheets/leadDetail';
@@ -35,12 +37,16 @@ import { fillAccount } from './sheets/accountSheet';
 import './sheets/leadForm';
 import './sheets/statusSheet';
 import './sheets/masterSheet';
+import './views/bulk';
+import './views/search';
 
 const renderAll = (): void => {
   renderToday();
   renderLeads();
   renderAgenda();
-  renderReports();
+  renderDashboard();
+  renderReportList();
+  refreshReport();
   renderClients();
   renderMasters();
   renderTeam();
