@@ -33,7 +33,7 @@ const PERMS: Record<Role, Perm[]> = {
 
 export const can = (role: Role, perm: Perm): boolean => PERMS[role].includes(perm);
 
-export type Tab = 'today' | 'dashboard' | 'leads' | 'pipeline' | 'agenda' | 'reports' | 'clients' | 'masters' | 'team' | 'settings';
+export type Tab = 'today' | 'dashboard' | 'leads' | 'pipeline' | 'agenda' | 'reports' | 'clients' | 'tickets' | 'billing' | 'masters' | 'team' | 'settings';
 
 const TABS: Record<Role, Tab[]> = {
   owner: ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports', 'clients', 'masters', 'team', 'settings'],

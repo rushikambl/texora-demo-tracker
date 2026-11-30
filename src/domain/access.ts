@@ -11,7 +11,8 @@ import { tabsFor, type Tab } from './roles';
 export type Level = 0 | 1 | 2 | 3;
 export const LEVEL_LABEL: Record<Level, string> = { 0: 'None', 1: 'View', 2: 'Edit', 3: 'Full' };
 
-export type ModuleKey = Tab | 'tickets' | 'billing';
+/** Every module is a page; Support tickets and Renewals & billing are their own pages too. */
+export type ModuleKey = Tab;
 
 export interface ModuleInfo {
   key: ModuleKey;
@@ -95,8 +96,8 @@ export const hasModule = (u: Pick<AppUser, 'role' | 'mods'>, m: ModuleKey, at: L
 /** Navigation tabs this person can open, in the order the app shows them. */
 export const tabsOf = (u: Pick<AppUser, 'role' | 'mods'>): Tab[] => {
   const base = tabsFor(u.role);
-  const order: Tab[] = ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports', 'clients', 'masters', 'team', 'settings'];
-  return order.filter((t) => (base.includes(t) || t === 'clients') && level(u, t) > 0);
+  const order: Tab[] = ['today', 'dashboard', 'leads', 'pipeline', 'agenda', 'reports', 'clients', 'tickets', 'billing', 'masters', 'team', 'settings'];
+  return order.filter((t) => (base.includes(t) || CARE.includes(t)) && level(u, t) > 0);
 };
 
 /** Label shown for a person's role: their custom role name, or the built-in one. */
