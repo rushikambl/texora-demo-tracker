@@ -65,7 +65,76 @@ export const busy = (id: string): void => {
   window.setTimeout(() => b.removeAttribute('aria-busy'), 4000);
 };
 
+/* ---------- Pull a sheet down to close it (phones) ---------- */
+
+const PHONE = '(max-width: 1023px)';
+// Apple's scroll projection: where a flick would come to rest.
+const project = (v: number, d = 0.998): number => (v / 1000) * d / (1 - d);
+const currentY = (el: HTMLElement): number => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+
+const startSheetDrag = (): void => {
+  let drag: { sheet: HTMLElement; ov: HTMLElement; id: number; y0: number; from: number; h: number; trail: { y: number; t: number }[] } | null = null;
+
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as HTMLElement;
+    const sheet = t.closest<HTMLElement>('.sheet');
+    const ov = sheet?.closest<HTMLElement>('.overlay.open');
+    if (!sheet || !ov || ov.classList.contains('popover') || !matchMedia(PHONE).matches) return;
+    if (!t.closest('.handle, .sheet-title') || t.closest('button, a, input, select, textarea')) return;
+    // Start from where the sheet is now, so grabbing it mid-animation doesn't jump.
+    const from = Math.max(0, currentY(sheet));
+    sheet.setPointerCapture(e.pointerId);
+    drag = { sheet, ov, id: e.pointerId, y0: e.clientY, from, h: sheet.offsetHeight, trail: [{ y: e.clientY, t: e.timeStamp }] };
+    sheet.classList.add('dragging');
+    ov.classList.add('dragging');
+    sheet.style.transform = `translateY(${from}px)`;
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const raw = drag.from + e.clientY - drag.y0;
+    // Pulling up past the top resists instead of stopping dead.
+    const y = raw >= 0 ? raw : (raw * drag.h * 0.55) / (drag.h + 0.55 * Math.abs(raw));
+    drag.sheet.style.transform = `translateY(${y}px)`;
+    drag.ov.style.backgroundColor = `rgba(0,0,0,${0.65 * (1 - Math.max(0, y) / drag.h)})`;
+    drag.trail.push({ y: e.clientY, t: e.timeStamp });
+    if (drag.trail.length > 6) drag.trail.shift();
+  });
+
+  const end = (e: PointerEvent): void => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { sheet, ov, trail, h } = drag;
+    drag = null;
+    // Speed over the last 100ms before letting go; a finger that stopped first has no speed left.
+    const recent = trail.filter((p) => e.timeStamp - p.t < 100);
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    const v = first && last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0; // px/s
+    const y = currentY(sheet);
+    const close = y + project(v) > h * 0.5 && v > -200;
+    // Hand the finger's speed to the release: faster flicks finish sooner.
+    const left = close ? h - y : Math.abs(y);
+    const ms = Math.round(Math.min(320, Math.max(140, (left / Math.max(Math.abs(v), 600)) * 1000 * 1.6)));
+    sheet.classList.remove('dragging');
+    ov.classList.remove('dragging');
+    sheet.style.transition = `transform ${ms}ms cubic-bezier(.32,.72,0,1)`;
+    ov.style.transition = `background-color ${ms}ms ease-out`;
+    sheet.style.transform = close ? `translateY(${h}px)` : 'translateY(0)';
+    ov.style.backgroundColor = close ? 'rgba(0,0,0,0)' : '';
+    window.setTimeout(() => {
+      if (close) closeSheet(ov.id);
+      // Hand control back to the stylesheet once the overlay has faded.
+      window.setTimeout(() => { sheet.style.transform = ''; sheet.style.transition = ''; ov.style.transition = ''; ov.style.backgroundColor = ''; }, close ? 220 : 0);
+    }, ms);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+};
+
 export const startSheets = (): void => {
+  startSheetDrag();
+  // iOS Safari only shows :active press states once a touch listener exists.
+  document.addEventListener('touchstart', () => undefined, { passive: true });
   document.querySelectorAll<HTMLElement>('.overlay').forEach((ov) => {
     ov.addEventListener('click', (e) => {
       if (e.target === ov) closeSheet(ov.id);
